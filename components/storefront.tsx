@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ArrowLeft, Check, ChevronRight, Clock3, MapPin, Minus, Pizza, PlayCircle, Plus, Search, ShieldCheck, ShoppingBag, Store, X } from "lucide-react";
 import { PizzaConfigurator } from "@/components/pizza-configurator";
 import { StoreCustomerAccount } from "@/components/store-customer-account";
+import { confirmAgeGate, readAndSyncAgeGate } from "@/lib/age-gate";
 import {
   loadStoreCustomerProfile,
   rememberCustomerOrder,
@@ -21,6 +22,7 @@ import type {
 } from "@/lib/public-storefront-types";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const safeHexColor = (value?: string) => (value && /^#[0-9a-f]{3,8}$/i.test(value.trim()) ? value.trim() : undefined);
 
 type CartItem = StoredOrderItem;
 type Address = { street:string; number:string; complement:string; district:string; city:string; postalCode:string };
@@ -34,10 +36,41 @@ const cartHasAgeRestrictedProduct = (store:PublicStorePayload,cart:CartItem[]) =
   return Boolean(first?.requiresAgeVerification||second?.requiresAgeVerification);
 });
 
-export function Storefront({ slug }: { slug: string }) {
+function BrandLogoBadge({
+  logoUrl,
+  logoText,
+  name,
+  hero = false,
+}: {
+  logoUrl?: string;
+  logoText: string;
+  name: string;
+  hero?: boolean;
+}) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const showImage = Boolean(logoUrl && !imgFailed);
+  return (
+    <span className={hero ? "store-logo hero" : "store-logo"} style={showImage ? { padding: hero ? 6 : 3, background: "#ffffff", overflow: "hidden" } : undefined}>
+      {showImage ? (
+        <img
+          src={logoUrl}
+          alt={name}
+          onError={() => setImgFailed(true)}
+          style={{ width: "100%", height: "100%", objectFit: "contain", display: "block" }}
+        />
+      ) : (
+        logoText
+      )}
+    </span>
+  );
+}
+
+export function Storefront({ slug, skipAgeGate = false }: { slug: string; skipAgeGate?: boolean }) {
   const [store,setStore] = useState<PublicStorePayload|null>(null);
   const [loading,setLoading] = useState(true);
   const [fatalError,setFatalError] = useState("");
+  const [ageReady,setAgeReady] = useState(skipAgeGate);
+  const [ageConfirmed,setAgeConfirmed] = useState(skipAgeGate);
   const [search,setSearch] = useState("");
   const [category,setCategory] = useState("all");
   const [cart,setCart] = useState<CartItem[]>([]);
@@ -47,6 +80,13 @@ export function Storefront({ slug }: { slug: string }) {
   const [confirmed,setConfirmed] = useState<PublicCheckoutResult|null>(null);
   const [message,setMessage] = useState<{type:"success"|"error";text:string}|null>(null);
   const [preferredCoupon,setPreferredCoupon] = useState("");
+
+  useEffect(()=>{
+    if(skipAgeGate){setAgeConfirmed(true);setAgeReady(true);return;}
+    const accepted = readAndSyncAgeGate(slug);
+    setAgeConfirmed(accepted);
+    setAgeReady(true);
+  },[slug,skipAgeGate]);
 
   useEffect(()=>{
     const controller = new AbortController();
@@ -133,13 +173,65 @@ export function Storefront({ slug }: { slug: string }) {
 
   if(loading)return <div className="store-loading"><span className="store-logo">AO</span><p>Preparando a loja...</p></div>;
   if(!store||fatalError)return <div className="store-loading"><span className="store-logo">AO</span><p>{fatalError||"Loja não encontrada."}</p></div>;
+
+  const primaryColor = safeHexColor(store.config.primaryColor);
+  const secondaryColor = safeHexColor(store.config.secondaryColor);
+  const brandThemeStyle = (primaryColor || secondaryColor)
+    ? ({
+        ...(primaryColor ? { "--petroleum": primaryColor, "--petroleum-deep": primaryColor, "--blue": primaryColor } : {}),
+        ...(secondaryColor ? { "--coral": secondaryColor, "--orange": secondaryColor } : {}),
+      } as CSSProperties)
+    : undefined;
+  const coverStyle = primaryColor
+    ? { background: `linear-gradient(120deg, ${primaryColor}, ${secondaryColor ?? primaryColor})` }
+    : undefined;
+
+  if (!skipAgeGate && ageReady && (store.config.alcoholMinAge ?? 0) >= 18 && !ageConfirmed) {
+    return (
+      <main
+        className="grid min-h-screen place-items-center p-6"
+        style={{ background: `linear-gradient(145deg, ${primaryColor ?? "#0f172a"}, ${secondaryColor ?? "#334155"})` }}
+      >
+        <section className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-2xl">
+          <div className="mx-auto flex justify-center">
+            <BrandLogoBadge logoUrl={store.config.logoUrl} logoText={store.config.logoText} name={store.config.name} hero />
+          </div>
+          <p className="mt-5 text-[11px] font-black uppercase tracking-[0.18em] text-slate-500">{store.config.name}</p>
+          <h1 className="mt-2 text-2xl font-black text-slate-950">Confirmação de idade (18+)</h1>
+          <div className="mt-4 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-left text-amber-950">
+            <ShieldCheck size={22} className="mt-0.5 shrink-0" />
+            <span className="text-xs leading-5">
+              <strong className="block text-sm">Conteúdo com bebidas alcoólicas</strong>
+              Para acessar a loja completa, confirme que você tem 18 anos ou mais. A entrega de bebida alcoólica é permitida somente a maiores de idade.
+            </span>
+          </div>
+          <button
+            type="button"
+            className="mt-5 w-full rounded-xl px-4 py-3.5 text-sm font-black text-white shadow-sm"
+            style={{ background: primaryColor ?? "#0f172a" }}
+            onClick={() => {
+              confirmAgeGate(slug);
+              setAgeConfirmed(true);
+            }}
+          >
+            Tenho 18 anos ou mais
+          </button>
+          <a href="/loja" className="mt-3 block text-xs font-semibold text-slate-500 hover:underline">
+            Voltar ao diretório de lojas
+          </a>
+        </section>
+      </main>
+    );
+  }
+
   const location=[store.config.city,store.config.state].filter(Boolean).join("/");
   const orderDisabled=!store.config.open&&!store.config.acceptOrdersWhenClosed;
 
-  return <div className="public-store">
+  return <div className="public-store" style={brandThemeStyle}>
     {message&&<div className={`store-message ${message.type}`}>{message.text}<button onClick={()=>setMessage(null)} aria-label="Fechar mensagem"><X size={15}/></button></div>}
-    <header className="store-top"><a href="#cardapio" className="store-brand"><span className="store-logo">{store.config.logoText}</span><span><strong>{store.config.name}</strong><small>{store.config.tagline}</small></span></a><button className="store-cart-button" onClick={()=>setCartOpen(true)} aria-label="Abrir carrinho"><ShoppingBag/><span>{itemCount}</span><strong>{money.format(subtotal)}</strong></button></header>
-    <section className="store-cover"><div className="cover-pattern"/><div className="store-cover-copy"><span className="store-logo hero">{store.config.logoText}</span><div><p className="eyebrow">LOJA ONLINE</p><h1>{store.config.coverMessage}</h1><div className="store-meta"><span className={store.config.open?"open":"closed"}><i/>{store.config.open?"Aberto agora":"Fechado"}</span><span><Clock3/>{store.config.openingHours}</span>{location&&<span><MapPin/>{location}</span>}</div></div></div></section>
+    <header className="store-top"><a href="#cardapio" className="store-brand"><BrandLogoBadge logoUrl={store.config.logoUrl} logoText={store.config.logoText} name={store.config.name} /><span><strong>{store.config.name}</strong><small>{store.config.tagline}</small></span></a><button className="store-cart-button" onClick={()=>setCartOpen(true)} aria-label="Abrir carrinho"><ShoppingBag/><span>{itemCount}</span><strong>{money.format(subtotal)}</strong></button></header>
+    <section className="store-cover" style={coverStyle}><div className="cover-pattern"/><div className="store-cover-copy"><BrandLogoBadge logoUrl={store.config.logoUrl} logoText={store.config.logoText} name={store.config.name} hero /><div><p className="eyebrow">LOJA ONLINE</p><h1>{store.config.coverMessage}</h1><div className="store-meta"><span className={store.config.open?"open":"closed"}><i/>{store.config.open?"Aberto agora":"Fechado"}</span><span><Clock3/>{store.config.openingHours}</span>{location&&<span><MapPin/>{location}</span>}</div></div></div></section>
+    {store.config.promotionNote&&<div className="mx-auto mt-4 max-w-6xl px-4"><div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-sm font-bold text-amber-950">{store.config.promotionNote}</div></div>}
     {!store.config.open&&<div className="closed-banner"><Store/><span><strong>Loja fechada</strong><small>{store.config.closedMessage}</small></span></div>}
     <main id="cardapio" className="store-content">
       <section className="store-toolbar"><label><Search/><input value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Buscar produtos"/></label><nav aria-label="Categorias"><button className={category==="all"?"active":""} onClick={()=>setCategory("all")}>Todos</button>{store.categories.map((item)=><button key={item.id} className={category===item.id?"active":""} onClick={()=>setCategory(item.id)}>{item.name}</button>)}</nav></section>
@@ -152,7 +244,7 @@ export function Storefront({ slug }: { slug: string }) {
         </button>}
         {products.map((product)=><ProductCard key={product.id} product={product} companyName={store.config.name} disabled={orderDisabled} onAdd={()=>addItem(product)}/>)}</section>}
     </main>
-    <footer className="store-footer"><span className="store-logo">{store.config.logoText}</span><p>{store.config.name} · Loja criada com ATTUAL ONE</p></footer>
+    <footer className="store-footer"><BrandLogoBadge logoUrl={store.config.logoUrl} logoText={store.config.logoText} name={store.config.name} /><p>{store.config.name} · Loja criada com ATTUAL ONE</p></footer>
     <StoreCustomerAccount slug={slug}/>
     {cart.length>0&&<button className="mobile-cart-bar" onClick={()=>setCartOpen(true)}><span>{itemCount} itens</span><strong>Ver carrinho · {money.format(subtotal)}</strong></button>}
     {pizzaOpen&&<PizzaConfigurator products={pizzaProducts} disabled={orderDisabled} onClose={()=>setPizzaOpen(false)} onAdd={addConfiguredPizza}/>} 

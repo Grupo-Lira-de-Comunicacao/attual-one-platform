@@ -44,14 +44,20 @@ async function loadPublicStores(): Promise<PublicStoreDirectoryItem[]> {
   return (data ?? []).map((row) => {
     const profile = cleanProfile(row.public_profile);
     const name = String(row.name ?? "").trim();
+    const slug = String(row.slug ?? "").trim();
+    const configuredLogo = profileText(profile, "logo_url");
+    const defaultLogo =
+      slug === "padaria-conquista" ? "/brands/padaria-conquista-logo.png" : "";
     return {
       name,
-      slug: String(row.slug ?? "").trim(),
+      slug,
       open: Boolean(row.public_store_open),
       city: profileText(profile, "city"),
       state: profileText(profile, "state"),
       tagline: profileText(profile, "tagline") || profileText(profile, "description"),
       logoText: initials(name, profileText(profile, "logo_text")),
+      logoUrl: configuredLogo || defaultLogo || undefined,
+      primaryColor: profileText(profile, "primary_color") || undefined,
     };
   }).filter((store) => store.name && store.slug);
 }

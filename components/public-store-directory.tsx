@@ -12,6 +12,8 @@ export type PublicStoreDirectoryItem = {
   state: string;
   tagline: string;
   logoText: string;
+  logoUrl?: string;
+  primaryColor?: string;
 };
 
 export function PublicStoreDirectory({
@@ -22,6 +24,7 @@ export function PublicStoreDirectory({
   unavailable?: boolean;
 }) {
   const [query, setQuery] = useState("");
+  const [brokenLogos, setBrokenLogos] = useState<Record<string, boolean>>({});
 
   const filteredStores = useMemo(() => {
     const term = query.trim().toLocaleLowerCase("pt-BR");
@@ -80,12 +83,28 @@ export function PublicStoreDirectory({
           <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredStores.map((store) => {
               const location = [store.city, store.state].filter(Boolean).join(" - ");
+              const hasLogo = Boolean(store.logoUrl && !brokenLogos[store.slug]);
+              const accent = store.primaryColor && /^#[0-9a-f]{3,8}$/i.test(store.primaryColor) ? store.primaryColor : undefined;
               return (
                 <article key={store.slug} className="flex min-h-64 flex-col rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                   <div className="flex items-start justify-between gap-4">
-                    <span className="grid h-14 w-14 place-items-center rounded-2xl bg-slate-950 text-sm font-black tracking-wider text-white">
-                      {store.logoText}
-                    </span>
+                    {hasLogo ? (
+                      <span className="grid h-14 w-14 place-items-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5">
+                        <img
+                          src={store.logoUrl}
+                          alt={store.name}
+                          className="h-full w-full object-contain"
+                          onError={() => setBrokenLogos((prev) => ({ ...prev, [store.slug]: true }))}
+                        />
+                      </span>
+                    ) : (
+                      <span
+                        className="grid h-14 w-14 place-items-center rounded-2xl bg-slate-950 text-sm font-black tracking-wider text-white"
+                        style={accent ? { backgroundColor: accent } : undefined}
+                      >
+                        {store.logoText}
+                      </span>
+                    )}
                     <span className={store.open
                       ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-black text-emerald-700"
                       : "rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-600"
@@ -107,7 +126,8 @@ export function PublicStoreDirectory({
 
                   <Link
                     href={`/loja/${encodeURIComponent(store.slug)}`}
-                    className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white transition hover:bg-slate-800"
+                    className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-3 text-sm font-black text-white transition hover:opacity-90"
+                    style={accent ? { backgroundColor: accent } : undefined}
                   >
                     <Store size={16} />
                     Acessar loja

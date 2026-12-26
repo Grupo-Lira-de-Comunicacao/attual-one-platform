@@ -6,10 +6,27 @@ import { PUBLIC, MEMBERSHIP_ROUTES, PLATFORM_ADMIN_ROUTES, resolveAccessDecision
 const STORE_HOST = "loja.attualone.com.br";
 const APP_HOST = "app.attualone.com.br";
 const ROOT_HOSTS = new Set(["attualone.com.br", "www.attualone.com.br"]);
+const STATIC_ASSET_EXTENSIONS = /\.(?:png|jpe?g|webp|svg|gif|ico|avif|woff2?|css|js|map)$/i;
+
+export function isStaticBrandOrMediaPath(pathname: string): boolean {
+  return (
+    pathname.startsWith("/brands/") ||
+    pathname.startsWith("/icons/") ||
+    pathname.startsWith("/_next/") ||
+    pathname === "/favicon.ico" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/sw.js" ||
+    STATIC_ASSET_EXTENSIONS.test(pathname)
+  );
+}
 
 export async function proxy(request: NextRequest) {
   const hostname = request.headers.get("host")?.split(":")[0]?.toLowerCase() ?? "";
   const pathname = request.nextUrl.pathname;
+
+  if (isStaticBrandOrMediaPath(pathname)) {
+    return NextResponse.next();
+  }
 
   if (request.method === "POST" && pathname === "/api/storefront/padaria-conquista" && request.cookies.get("attual_age_18")?.value !== "1") {
     return NextResponse.json({ error: "Confirme que você tem 18 anos ou mais antes de concluir pedidos nesta loja." }, { status: 403 });
@@ -89,5 +106,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|brands/|icons/|favicon.ico|manifest.webmanifest|sw.js|.*\\.(?:png|jpe?g|webp|svg|gif|ico|avif|woff2?)$).*)",
+  ],
 };

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isValidOrderClaimToken } from "@/lib/store-customer-order-claim";
+import { evaluateWeeklyPromotionPrice } from "@/lib/storefront-promotions";
 import type {
   PublicCheckoutInput,
   PublicCheckoutResult,
@@ -56,24 +57,8 @@ function safeCheckoutMessage(message: string) {
   return known.find(([code]) => message.includes(code))?.[1] ?? "Não foi possível concluir o pedido.";
 }
 
-function localDateInfo(timeZone: string) {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
-  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
-  const weekday = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 7 }[value("weekday") as "Mon"|"Tue"|"Wed"|"Thu"|"Fri"|"Sat"|"Sun"] ?? 0;
-  return { weekday, date: `${value("year")}-${value("month")}-${value("day")}` };
-}
-
 function promotionPrice(profile: Record<string, unknown>, sku: string | null, timeZone: string): number | undefined {
-  if (!sku) return undefined;
-  const promotion = asRecord(profile.weekly_promotion);
-  const price = Number(promotion.price_cents);
-  const weekdays = Array.isArray(promotion.weekdays) ? promotion.weekdays.map(Number) : [];
-  const eligible = Array.isArray(promotion.eligible_skus) ? promotion.eligible_skus.filter((value): value is string => typeof value === "string") : [];
-  const excluded = Array.isArray(promotion.excluded_dates) ? promotion.excluded_dates.filter((value): value is string => typeof value === "string") : [];
-  if (!Number.isFinite(price) || price < 0 || !eligible.includes(sku)) return undefined;
-  const now = localDateInfo(timeZone);
-  if (!weekdays.includes(now.weekday) || excluded.includes(now.date)) return undefined;
-  return price / 100;
+  return evaluateWeeklyPromotionPrice(profile, sku, timeZone);
 }
 
 function pizzaParts(name: string, sku: string | null, isPizza: boolean) {
