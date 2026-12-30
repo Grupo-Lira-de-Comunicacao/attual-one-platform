@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -65,8 +65,8 @@ jobs:
       - name: Padaria browser regression (fixture only)
         run: |
           set -euo pipefail
-          npm install --no-save --package-lock=false playwright@1.57.0
-          npx playwright install chromium
+          npm install --prefix /tmp/a1-pw --no-save --package-lock=false playwright@1.57.0
+          /tmp/a1-pw/node_modules/.bin/playwright install chromium
           mkdir -p app/loja/pizza-homologacao
           cp tests/browser/padaria-pizza-fixture.tsx app/loja/pizza-homologacao/page.tsx
           NEXT_PUBLIC_DATA_MODE=local npm run dev -- --hostname 127.0.0.1 --port 3100 > /tmp/a1-pizza-browser.log 2>&1 &

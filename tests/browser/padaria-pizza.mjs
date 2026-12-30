@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const { chromium } = createRequire("/tmp/a1-pw/package.json")("playwright");
 
 const base="http://127.0.0.1:3100";
 const config={companyId:"fixture-company",slug:"padaria-conquista",name:"Padaria fictícia",tagline:"Teste isolado",logoText:"PC",coverMessage:"Cardápio fictício",open:true,acceptOrdersWhenClosed:false,openingHours:"Teste",closedMessage:"Fechado",deliveryFee:5,city:"Caçapava",state:"SP",pizzaConfiguratorEnabled:true,pizzaHalfPriceRule:"average"};
