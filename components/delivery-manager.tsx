@@ -183,7 +183,7 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
 
     const deliveriesPromise = supabase
       .from("deliveries")
-      .select("id,status,driver_name,driver_phone,public_tracking_token,driver_access_token,current_lat,current_lng,last_location_at,assigned_at,started_at,delivered_at,updated_at,orders(number,status,customer_name,customer_phone,delivery_address,total_cents),companies(name,slug)")
+      .select("id,status,driver_id,driver_name,driver_phone,public_tracking_token,driver_access_token,current_lat,current_lng,last_location_at,assigned_at,started_at,delivered_at,updated_at,orders(number,status,customer_name,customer_phone,delivery_address,total_cents),companies(name,slug)")
       .eq("company_id", companyId)
       .order("updated_at", { ascending: false });
 
@@ -473,10 +473,10 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <button className="outline-button flex-1 justify-center" onClick={() => openEditDriver(driver)}>
-                      <Edit3 size={14} /> Editar
+                    <button className="outline-button !inline-flex flex-1 !flex-row items-center justify-center gap-1.5" onClick={() => openEditDriver(driver)}>
+                      <Edit3 size={14} className="shrink-0" /> <span>Editar</span>
                     </button>
-                    <button className="outline-button flex-1 justify-center" onClick={() => void toggleDriverActive(driver)}>
+                    <button className="outline-button !inline-flex flex-1 !flex-row items-center justify-center gap-1.5" onClick={() => void toggleDriverActive(driver)}>
                       {driver.active ? "Desativar" : "Ativar"}
                     </button>
                   </div>
@@ -582,21 +582,38 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
                           <p className="text-sm font-semibold">{destination || "Endereço não informado"}</p>
                         </div>
                       </div>
-                      <div className={`rounded-xl p-4 ${needsDriver ? "bg-amber-50" : "bg-slate-50"}`}>
-                        <div className="flex items-center gap-3">
-                          <Bike className={needsDriver ? "text-amber-600" : "text-sky-600"} />
-                          <div>
-                            <small className="font-bold text-slate-500">MOTOBOY</small>
-                            <strong className="block">{row.driver_name || "Ainda não designado"}</strong>
-                            {row.driver_phone && <small>{row.driver_phone}</small>}
+                      {(() => {
+                        const assignedDriver = row.driver_id
+                          ? drivers.find((d) => d.id === row.driver_id)
+                          : row.driver_name
+                            ? drivers.find((d) => d.name.trim().toLowerCase() === row.driver_name!.trim().toLowerCase())
+                            : undefined;
+                        const assignedVehicle = assignedDriver
+                          ? [assignedDriver.vehicle_model, assignedDriver.vehicle_color, assignedDriver.vehicle_plate].filter(Boolean).join(" · ")
+                          : "";
+                        return (
+                          <div className={`rounded-xl p-4 ${needsDriver ? "bg-amber-50" : "bg-slate-50"}`}>
+                            <div className="flex items-center gap-3">
+                              {row.driver_name ? (
+                                <DriverAvatar name={row.driver_name} photoUrl={assignedDriver?.photo_url} size="md" />
+                              ) : (
+                                <Bike className="text-amber-600" />
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <small className="font-bold text-slate-500">MOTOBOY</small>
+                                <strong className="block truncate">{row.driver_name || "Ainda não designado"}</strong>
+                                {row.driver_phone && <small className="block text-slate-600">{row.driver_phone}</small>}
+                                {assignedVehicle && <small className="block text-xs font-semibold text-slate-700">{assignedVehicle}</small>}
+                              </div>
+                            </div>
+                            {activeLocation && (
+                              <p className="mt-3 text-xs text-emerald-700">
+                                GPS ativo · última posição {row.last_location_at ? new Date(row.last_location_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "agora"}
+                              </p>
+                            )}
                           </div>
-                        </div>
-                        {activeLocation && (
-                          <p className="mt-3 text-xs text-emerald-700">
-                            GPS ativo · última posição {row.last_location_at ? new Date(row.last_location_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "agora"}
-                          </p>
-                        )}
-                      </div>
+                        );
+                      })()}
 
                       {editing === row.id ? (
                         <div className="grid gap-2 rounded-xl border border-slate-200 p-3">
