@@ -66,12 +66,20 @@ export function VideoMenu({ slug, mesa }: { slug: string; mesa?: string }) {
     [store],
   );
 
-  // Prioriza produtos com vídeo real, seguidos por promoções e destaques
+  // Prioriza produtos com vídeo real (sem repetir o mesmo vídeo no topo), seguidos por promoções e destaques
   const featuredItems = useMemo(() => {
     const withVideo = availableProducts.filter((p) => Boolean(p.videoUrl));
+    const seenVideos = new Set<string>();
+    const uniqueVideo: PublicStoreProduct[] = [];
+    for (const p of withVideo) {
+      if (p.videoUrl && !seenVideos.has(p.videoUrl)) {
+        seenVideos.add(p.videoUrl);
+        uniqueVideo.push(p);
+      }
+    }
     const promo = availableProducts.filter((p) => !p.videoUrl && typeof p.promotionalPrice === "number" && p.promotionalPrice < p.price);
     const rest = availableProducts.filter((p) => !p.videoUrl && !(typeof p.promotionalPrice === "number" && p.promotionalPrice < p.price));
-    return [...withVideo, ...promo, ...rest].slice(0, 12);
+    return [...uniqueVideo, ...promo, ...rest].slice(0, 12);
   }, [availableProducts]);
 
   const topCategories = useMemo(() => {
