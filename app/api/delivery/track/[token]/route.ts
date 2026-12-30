@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { DeliveryRatingSummary } from "@/lib/delivery-types";
 import { deliveryAdminClient, deliverySelect, toPublicDelivery, validDeliveryToken } from "@/lib/delivery-server";
 
 export const runtime = "nodejs";
@@ -19,7 +20,27 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
     if (error) throw error;
     if (!data) return NextResponse.json({ error: "Entrega não encontrada." }, { status: 404 });
 
-    const response = NextResponse.json({ tracking: toPublicDelivery(data as unknown as Record<string, unknown>) });
+    const row = data as unknown as Record<string, unknown>;
+    let rating: DeliveryRatingSummary | undefined;
+    if (String(row.status) === "delivered") {
+      const { data: ratingRow, error: ratingError } = await client
+        .from("delivery_ratings")
+        .select("rating,tags,comment,created_at")
+        .eq("delivery_id", row.id)
+        .maybeSingle();
+      // Gracefully skip if migration 202612300003 hasn't been applied yet.
+      if (!ratingError && ratingRow) {
+        const r = ratingRow as unknown as Record<string, unknown>;
+        rating = {
+          rating: Number(r.rating),
+          tags: Array.isArray(r.tags) ? (r.tags as string[]) : [],
+          comment: typeof r.comment === "string" && r.comment ? r.comment : undefined,
+          createdAt: String(r.created_at),
+        };
+      }
+    }
+
+    const response = NextResponse.json({ tracking: toPublicDelivery(row, rating) });
     response.headers.set("Cache-Control", "no-store, max-age=0");
     return response;
   } catch (error) {

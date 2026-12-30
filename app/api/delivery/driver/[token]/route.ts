@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { deliveryAdminClient, deliverySelect, toDriverDelivery, validDeliveryToken } from "@/lib/delivery-server";
+import { deliveryAdminClient, driverDeliverySelect, toDriverDelivery, validDeliveryToken } from "@/lib/delivery-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
   if (!validDeliveryToken(token)) return NextResponse.json({ error: "Acesso inválido." }, { status: 400 });
   try {
     const client = deliveryAdminClient();
-    const { data, error } = await client.from("deliveries").select(deliverySelect).eq("driver_access_token", token).maybeSingle();
+    const { data, error } = await client.from("deliveries").select(driverDeliverySelect).eq("driver_access_token", token).maybeSingle();
     if (error) throw error;
     if (!data) return NextResponse.json({ error: "Entrega não encontrada." }, { status: 404 });
     const response = NextResponse.json({ delivery: toDriverDelivery(data as unknown as Record<string, unknown>) });
@@ -113,7 +113,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ t
       }
     }
 
-    const { data, error } = await client.from("deliveries").select(deliverySelect).eq("id", current.id).single();
+    const { data, error } = await client.from("deliveries").select(driverDeliverySelect).eq("id", current.id).single();
     if (error) throw error;
     return NextResponse.json({ delivery: toDriverDelivery(data as unknown as Record<string, unknown>) });
   } catch (error) {
