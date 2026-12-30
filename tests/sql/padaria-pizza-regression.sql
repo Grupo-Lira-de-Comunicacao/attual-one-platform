@@ -79,6 +79,7 @@ begin
     assert not has_function_privilege('anon','public.padaria_effective_pizza_unit_price_cents(text,text,text,integer,timestamp with time zone)','EXECUTE'), 'anonymous promo helper';
     assert has_function_privilege('authenticated','public.padaria_effective_pizza_unit_price_cents(text,text,text,integer,timestamp with time zone)','EXECUTE'), 'authenticated promo helper';
     assert public.padaria_effective_pizza_unit_price_cents('padaria-conquista','America/Sao_Paulo','PC-PIZ-CALABRESA-G',4500,'2027-04-13 21:00:00-03'::timestamptz)=2990, 'normal Tuesday applies promo';
+    assert public.padaria_effective_pizza_unit_price_cents('padaria-conquista','America/Sao_Paulo','PC-PIZ-CALABRESA-G',4500,'2027-02-09 21:00:00-03'::timestamptz)=4500, '2027-02-09 Carnaval blocks promo';
     assert public.padaria_effective_pizza_unit_price_cents('padaria-conquista','America/Sao_Paulo','PC-PIZ-CALABRESA-G',4500,'2027-04-14 21:00:00-03'::timestamptz)=4500, '2027-04-14 Cacapava holiday blocks promo';
     assert public.padaria_effective_pizza_unit_price_cents('padaria-conquista','America/Sao_Paulo','PC-PIZ-CALABRESA-G',4500,'2027-04-21 21:00:00-03'::timestamptz)=4500, '2027-04-21 Tiradentes blocks promo';
     assert public.padaria_effective_pizza_unit_price_cents('padaria-conquista','America/Sao_Paulo','PC-PIZ-CALABRESA-G',4500,'2027-05-27 21:00:00-03'::timestamptz)=4500, '2027-05-27 Corpus Christi blocks promo';

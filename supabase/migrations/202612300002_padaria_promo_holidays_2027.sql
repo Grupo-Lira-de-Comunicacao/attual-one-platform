@@ -42,8 +42,9 @@ values
   ('padaria-conquista', date '2026-11-15', 'Proclamação da República', true),
   ('padaria-conquista', date '2026-11-20', 'Dia da Consciência Negra', true),
   ('padaria-conquista', date '2026-12-25', 'Natal', true),
-  -- Datas 2027 (proposta técnica espelhando os mesmos feriados — confirmar com a Padaria antes do N4)
+  -- Datas 2027 (lista completa inicial — ajustar/confirmar com a Padaria antes do N4)
   ('padaria-conquista', date '2027-01-01', 'Confraternização Universal', false),
+  ('padaria-conquista', date '2027-02-09', 'Carnaval (terça-feira)', false),
   ('padaria-conquista', date '2027-03-26', 'Sexta-feira Santa', false),
   ('padaria-conquista', date '2027-04-14', 'Aniversário de Caçapava', false),
   ('padaria-conquista', date '2027-04-21', 'Tiradentes', false),
