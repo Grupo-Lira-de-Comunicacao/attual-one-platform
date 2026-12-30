@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Bike, CheckCircle2, Clock3, MapPin, PackageCheck, RefreshCw, Star, Store } from "lucide-react";
+import { ArrowLeft, Bike, CheckCircle2, Clock3, Instagram, MapPin, PackageCheck, RefreshCw, Star, Store } from "lucide-react";
 import { DELIVERY_RATING_TAGS, type DeliveryRatingSummary, type PublicDeliveryTracking } from "@/lib/delivery-types";
 
 const steps = [
@@ -76,8 +76,39 @@ export function DeliveryTracking({ token, slug }: { token: string; slug?: string
         <section className="rounded-2xl bg-white p-5 shadow-sm">
           <div className="flex items-start gap-4">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sky-100 text-sky-700"><Bike/></span>
-            <div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Status agora</p><h2 className="mt-1 text-xl font-black">{tracking.deliveryStatus === "out_for_delivery" ? "Seu pedido está a caminho" : tracking.deliveryStatus === "delivered" ? "Pedido entregue" : tracking.deliveryStatus === "ready" ? "Pedido pronto" : tracking.driverName ? "Motoboy designado" : "Preparando seu pedido"}</h2>{tracking.driverName && <p className="mt-2 text-sm text-slate-600">Entregador: <strong>{tracking.driverName}</strong></p>}</div>
+            <div className="min-w-0 flex-1"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Status agora</p><h2 className="mt-1 text-xl font-black">{tracking.deliveryStatus === "out_for_delivery" ? "Seu pedido está a caminho" : tracking.deliveryStatus === "delivered" ? "Pedido entregue" : tracking.deliveryStatus === "ready" ? "Pedido pronto" : tracking.driverName ? "Motoboy designado" : "Preparando seu pedido"}</h2>{tracking.driverName && !tracking.driverProfile && <p className="mt-2 text-sm text-slate-600">Entregador: <strong>{tracking.driverName}</strong></p>}</div>
           </div>
+          {tracking.driverProfile && (
+            <div className="mt-4 flex items-center gap-3.5 rounded-xl border border-slate-100 bg-slate-50 p-3.5">
+              {tracking.driverProfile.photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={tracking.driverProfile.photoUrl} alt={tracking.driverProfile.name} className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-white shadow-sm" />
+              ) : (
+                <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-sky-100 text-base font-black text-sky-700 ring-2 ring-white shadow-sm">
+                  {tracking.driverProfile.name.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase()}
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Seu entregador</p>
+                <strong className="block truncate text-base font-black text-slate-900">{tracking.driverProfile.name}</strong>
+                {(tracking.driverProfile.vehicleModel || tracking.driverProfile.vehicleColor || tracking.driverProfile.vehiclePlate) && (
+                  <p className="text-xs font-semibold text-slate-600">
+                    {[tracking.driverProfile.vehicleModel, tracking.driverProfile.vehicleColor, tracking.driverProfile.vehiclePlate].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+                {tracking.driverProfile.instagram && (
+                  <a
+                    href={`https://instagram.com/${encodeURIComponent(tracking.driverProfile.instagram)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-pink-600 hover:underline"
+                  >
+                    <Instagram size={12} /> @{tracking.driverProfile.instagram}
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
         </section>
 
         {tracking.deliveryStatus === "delivered" && (
