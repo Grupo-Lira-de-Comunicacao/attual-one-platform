@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Bike, CheckCircle2, Clock3, MapPin, PackageCheck, RefreshCw, Store } from "lucide-react";
+import { ArrowLeft, Bike, CheckCircle2, Clock3, MapPin, PackageCheck, RefreshCw, Store } from "lucide-react";
 import type { PublicDeliveryTracking } from "@/lib/delivery-types";
 
 const steps = [
@@ -13,7 +13,8 @@ const steps = [
 
 const rank: Record<string, number> = { pending: 0, assigned: 0, ready: 1, out_for_delivery: 2, delivered: 3, cancelled: -1 };
 
-export function DeliveryTracking({ token }: { token: string }) {
+export function DeliveryTracking({ token, slug }: { token: string; slug?: string }) {
+  const backHref = slug ? `/loja/${encodeURIComponent(slug)}` : null;
   const [tracking, setTracking] = useState<PublicDeliveryTracking | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -47,16 +48,19 @@ export function DeliveryTracking({ token }: { token: string }) {
   }, [tracking?.currentLocation]);
 
   if (loading) return <main className="min-h-screen bg-slate-50 grid place-items-center p-6"><div className="text-center"><RefreshCw className="mx-auto mb-3 animate-spin"/><p>Localizando seu pedido...</p></div></main>;
-  if (!tracking) return <main className="min-h-screen bg-slate-50 grid place-items-center p-6"><div className="max-w-md rounded-2xl bg-white p-8 shadow"><h1 className="text-xl font-black">Rastreamento indisponível</h1><p className="mt-3 text-sm text-slate-600">{error}</p></div></main>;
+  if (!tracking) return <main className="min-h-screen bg-slate-50 grid place-items-center p-6"><div className="max-w-md rounded-2xl bg-white p-8 shadow"><h1 className="text-xl font-black">Rastreamento indisponível</h1><p className="mt-3 text-sm text-slate-600">{error}</p>{backHref && <a href={backHref} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white"><ArrowLeft size={16}/> Voltar à loja</a>}</div></main>;
 
   const currentRank = rank[tracking.deliveryStatus] ?? 0;
   const destination = tracking.destination ? [tracking.destination.street, tracking.destination.number, tracking.destination.district, tracking.destination.city].filter(Boolean).join(", ") : "Endereço de entrega";
 
   return <main className="min-h-screen bg-slate-100 text-slate-900">
     <header className="bg-slate-950 px-5 py-5 text-white">
-      <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
-        <div><p className="text-xs font-black tracking-[.18em] text-sky-400">SIGA SUA ENTREGA</p><h1 className="mt-1 text-xl font-black">{tracking.storeName}</h1></div>
-        <span className="rounded-xl bg-white/10 px-3 py-2 text-sm font-bold">Pedido #{tracking.orderNumber}</span>
+      <div className="mx-auto max-w-3xl">
+        {backHref && <a href={backHref} className="mb-3 inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 hover:text-white"><ArrowLeft size={14}/> Voltar à loja</a>}
+        <div className="flex items-center justify-between gap-4">
+          <div><p className="text-xs font-black tracking-[.18em] text-sky-400">SIGA SUA ENTREGA</p><h1 className="mt-1 text-xl font-black">{tracking.storeName}</h1></div>
+          <span className="rounded-xl bg-white/10 px-3 py-2 text-sm font-bold">Pedido #{tracking.orderNumber}</span>
+        </div>
       </div>
     </header>
 
@@ -86,6 +90,7 @@ export function DeliveryTracking({ token }: { token: string }) {
           </div>
         </section>
       </>}
+      {backHref && <a href={backHref} className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-slate-800"><ArrowLeft size={16}/> Voltar à loja</a>}
       {error && <p className="text-center text-xs text-amber-700">Última atualização falhou. Tentando novamente automaticamente.</p>}
     </div>
   </main>;

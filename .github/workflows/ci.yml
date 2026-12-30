@@ -35,7 +35,7 @@ jobs:
             sleep 1
           done
           docker exec a1-pizza-ci pg_isready -h 127.0.0.1 -U postgres -d a1_fixture
-          for sql in tests/sql/padaria-pizza-fixture.sql supabase/migrations/202612300001_padaria_pizza_average.sql tests/sql/padaria-pizza-regression.sql tests/sql/padaria-pizza-rls.sql; do
+          for sql in tests/sql/padaria-pizza-fixture.sql supabase/migrations/202612300001_padaria_pizza_average.sql supabase/migrations/202612300002_padaria_promo_holidays_2027.sql tests/sql/padaria-pizza-regression.sql tests/sql/padaria-pizza-rls.sql; do
             docker exec -i a1-pizza-ci psql -U postgres -d a1_fixture -v ON_ERROR_STOP=1 < "$sql"
           done
       - name: Type check

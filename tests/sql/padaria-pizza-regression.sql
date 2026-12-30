@@ -74,6 +74,17 @@ begin
   store_order:=public.public_store_checkout('other-store','fixture-other-1',null,null,'pickup',null,'pix',null,jsonb_build_array(other_item));
   assert store_order.total_cents=5001, 'other tenant highest';
   assert (select configuration->>'price_rule'='highest' from order_items where order_id=store_order.id), 'other tenant original rule';
+  -- Centralized 2027 holiday calendar helper checks (when migration 202612300002 is applied).
+  if to_regprocedure('public.padaria_effective_pizza_unit_price_cents(text,text,text,integer,timestamp with time zone)') is not null then
+    assert not has_function_privilege('anon','public.padaria_effective_pizza_unit_price_cents(text,text,text,integer,timestamp with time zone)','EXECUTE'), 'anonymous promo helper';
+    assert has_function_privilege('authenticated','public.padaria_effective_pizza_unit_price_cents(text,text,text,integer,timestamp with time zone)','EXECUTE'), 'authenticated promo helper';
+    assert public.padaria_effective_pizza_unit_price_cents('padaria-conquista','America/Sao_Paulo','PC-PIZ-CALABRESA-G',4500,'2027-04-13 21:00:00-03'::timestamptz)=2990, 'normal Tuesday applies promo';
+    assert public.padaria_effective_pizza_unit_price_cents('padaria-conquista','America/Sao_Paulo','PC-PIZ-CALABRESA-G',4500,'2027-02-09 21:00:00-03'::timestamptz)=4500, '2027-02-09 Carnaval blocks promo';
+    assert public.padaria_effective_pizza_unit_price_cents('padaria-conquista','America/Sao_Paulo','PC-PIZ-CALABRESA-G',4500,'2027-04-14 21:00:00-03'::timestamptz)=4500, '2027-04-14 Cacapava holiday blocks promo';
+    assert public.padaria_effective_pizza_unit_price_cents('padaria-conquista','America/Sao_Paulo','PC-PIZ-CALABRESA-G',4500,'2027-04-21 21:00:00-03'::timestamptz)=4500, '2027-04-21 Tiradentes blocks promo';
+    assert public.padaria_effective_pizza_unit_price_cents('padaria-conquista','America/Sao_Paulo','PC-PIZ-CALABRESA-G',4500,'2027-05-27 21:00:00-03'::timestamptz)=4500, '2027-05-27 Corpus Christi blocks promo';
+    assert public.padaria_effective_pizza_unit_price_cents('other-store','America/Sao_Paulo','PC-PIZ-CALABRESA-G',4500,'2027-04-13 21:00:00-03'::timestamptz)=4500, 'other tenant never receives Padaria promo';
+  end if;
   raise notice 'Padaria SQL regression passed';
 end;
 $test$;
