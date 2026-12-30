@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Bike, CheckCircle2, Clock3, MapPin, PackageCheck, RefreshCw, Store } from "lucide-react";
-import type { PublicDeliveryTracking } from "@/lib/delivery-types";
+import { ArrowLeft, Bike, CheckCircle2, Clock3, MapPin, PackageCheck, RefreshCw, Star, Store } from "lucide-react";
+import { DELIVERY_RATING_TAGS, type DeliveryRatingSummary, type PublicDeliveryTracking } from "@/lib/delivery-types";
 
 const steps = [
   ["pending", "Pedido recebido"],
@@ -12,6 +12,13 @@ const steps = [
 ] as const;
 
 const rank: Record<string, number> = { pending: 0, assigned: 0, ready: 1, out_for_delivery: 2, delivered: 3, cancelled: -1 };
+const starLabels: Record<number, string> = {
+  1: "Precisa melhorar",
+  2: "Regular",
+  3: "Boa",
+  4: "Muito boa",
+  5: "Excelente!",
+};
 
 export function DeliveryTracking({ token, slug }: { token: string; slug?: string }) {
   const backHref = slug ? `/loja/${encodeURIComponent(slug)}` : null;
@@ -73,6 +80,15 @@ export function DeliveryTracking({ token, slug }: { token: string; slug?: string
           </div>
         </section>
 
+        {tracking.deliveryStatus === "delivered" && (
+          <DeliveryRatingCard
+            token={token}
+            driverName={tracking.driverName}
+            existing={tracking.rating}
+            onSaved={(saved) => setTracking((prev) => (prev ? { ...prev, rating: saved } : prev))}
+          />
+        )}
+
         <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
           {mapUrl && tracking.deliveryStatus === "out_for_delivery" ? <iframe title="Localização do motoboy" src={mapUrl} className="h-72 w-full border-0" loading="lazy"/> : <div className="grid h-52 place-items-center bg-slate-200 p-6 text-center text-slate-600"><div><MapPin className="mx-auto mb-3"/><strong className="block">{tracking.deliveryStatus === "delivered" ? "Entrega concluída" : "O mapa aparece quando o motoboy iniciar a rota"}</strong><small className="mt-2 block">A localização é atualizada automaticamente.</small></div></div>}
           <div className="flex items-start gap-3 border-t border-slate-100 p-4"><MapPin className="mt-0.5 shrink-0 text-slate-500" size={18}/><div><small className="font-bold text-slate-500">Destino</small><p className="text-sm font-semibold">{destination}</p></div></div>
@@ -94,4 +110,133 @@ export function DeliveryTracking({ token, slug }: { token: string; slug?: string
       {error && <p className="text-center text-xs text-amber-700">Última atualização falhou. Tentando novamente automaticamente.</p>}
     </div>
   </main>;
+}
+
+function DeliveryRatingCard({
+  token,
+  driverName,
+  existing,
+  onSaved,
+}: {
+  token: string;
+  driverName?: string;
+  existing?: DeliveryRatingSummary;
+  onSaved: (rating: DeliveryRatingSummary) => void;
+}) {
+  const [stars, setStars] = useState(0);
+  const [tags, setTags] = useState<string[]>([]);
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  if (existing) {
+    return (
+      <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 shadow-sm">
+        <p className="text-xs font-black uppercase tracking-wider text-emerald-700">Obrigado pela sua avaliação!</p>
+        <div className="mt-2 flex items-center gap-1">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Star key={n} size={22} className={n <= existing.rating ? "fill-amber-400 text-amber-400" : "text-slate-300"} />
+          ))}
+          <span className="ml-2 text-sm font-bold">{starLabels[existing.rating] ?? `${existing.rating}/5`}</span>
+        </div>
+        {existing.tags.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {existing.tags.map((tag) => (
+              <span key={tag} className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-800">{tag}</span>
+            ))}
+          </div>
+        )}
+        {existing.comment && <p className="mt-2 text-sm text-emerald-900">“{existing.comment}”</p>}
+      </section>
+    );
+  }
+
+  function toggleTag(tag: string) {
+    setTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
+  }
+
+  async function submit() {
+    if (stars < 1 || busy) return;
+    setBusy(true);
+    setFormError("");
+    try {
+      const response = await fetch(`/api/delivery/track/${encodeURIComponent(token)}/rating`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating: stars, tags, comment: comment.trim() || undefined }),
+      });
+      const body = await response.json() as { rating?: DeliveryRatingSummary; error?: string };
+      if (!response.ok || !body.rating) {
+        throw new Error(body.error || "Não foi possível enviar sua avaliação.");
+      }
+      onSaved(body.rating);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Não foi possível enviar sua avaliação.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="rounded-2xl bg-white p-5 shadow-sm">
+      <p className="text-xs font-black uppercase tracking-wider text-sky-700">Avalie sua entrega</p>
+      <h2 className="mt-1 text-lg font-black">
+        {driverName ? `Como foi a entrega com ${driverName}?` : "Como foi sua entrega?"}
+      </h2>
+
+      <div className="mt-4 flex items-center justify-center gap-2 sm:justify-start" role="radiogroup" aria-label="Nota de 1 a 5 estrelas">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            aria-label={`${n} ${n === 1 ? "estrela" : "estrelas"}`}
+            aria-checked={stars === n}
+            role="radio"
+            onClick={() => setStars(n)}
+            className="rounded-xl p-1.5 transition hover:scale-110 focus:outline-none focus:ring-2 focus:ring-sky-500"
+          >
+            <Star size={34} className={n <= stars ? "fill-amber-400 text-amber-400" : "text-slate-300"} />
+          </button>
+        ))}
+      </div>
+      {stars > 0 && <p className="mt-1 text-center text-sm font-bold text-slate-700 sm:text-left">{starLabels[stars]}</p>}
+
+      {stars > 0 && (
+        <>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {DELIVERY_RATING_TAGS.map((tag) => {
+              const active = tags.includes(tag);
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => toggleTag(tag)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-bold transition ${active ? "border-slate-950 bg-slate-950 text-white" : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400"}`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            maxLength={500}
+            rows={2}
+            placeholder="Quer deixar um comentário rápido? (opcional)"
+            className="mt-4 w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:border-sky-500 focus:outline-none"
+          />
+          {formError && <p className="mt-2 text-xs font-semibold text-red-600">{formError}</p>}
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void submit()}
+            className="mt-3 w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-black text-white hover:bg-emerald-700 disabled:opacity-50"
+          >
+            {busy ? "Enviando..." : "Enviar avaliação"}
+          </button>
+        </>
+      )}
+    </section>
+  );
 }

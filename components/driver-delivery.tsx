@@ -1,8 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bike, CheckCircle2, MapPin, Navigation, Phone, RefreshCw, ShieldCheck, Store } from "lucide-react";
+import { Bike, CheckCircle2, MapPin, MessageCircle, Navigation, Phone, RefreshCw, ShieldCheck, ShoppingBag, Store, Wallet } from "lucide-react";
 import type { DriverDelivery } from "@/lib/delivery-types";
+
+const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+const paymentMethodLabels: Record<string, string> = {
+  pix: "Pix",
+  cash: "Dinheiro",
+  credit_card: "Cartão de crédito (levar maquininha)",
+  debit_card: "Cartão de débito (levar maquininha)",
+};
+
+function whatsappHref(phone?: string, orderNumber?: number) {
+  if (!phone) return undefined;
+  const digits = phone.replace(/\D/g, "");
+  if (digits.length < 10) return undefined;
+  const normalized = digits.startsWith("55") ? digits : `55${digits}`;
+  const text = encodeURIComponent(`Olá! Sou o entregador do pedido #${orderNumber ?? ""}. Estou a caminho!`);
+  return `https://wa.me/${normalized}?text=${text}`;
+}
 
 export function DriverDeliveryView({ token }: { token: string }) {
   const [delivery, setDelivery] = useState<DriverDelivery | null>(null);
@@ -99,18 +116,53 @@ export function DriverDeliveryView({ token }: { token: string }) {
 
   const destination = delivery.destination ? [delivery.destination.street, delivery.destination.number, delivery.destination.district, delivery.destination.city].filter(Boolean).join(", ") : "Endereço não informado";
   const mapsHref = delivery.destination ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destination)}` : undefined;
+  const waHref = whatsappHref(delivery.customerPhone, delivery.orderNumber);
   const canStart = delivery.orderStatus === "ready" && !["out_for_delivery","delivered","cancelled"].includes(delivery.deliveryStatus);
   const ageVerified = !delivery.requiresAgeDocument || delivery.ageHandoffStatus === "verified";
+  const isPaid = delivery.paymentStatus === "paid";
+  const methodLabel = (delivery.paymentMethod && paymentMethodLabels[delivery.paymentMethod]) || "Confirmar com a loja";
 
   return <main className="min-h-screen bg-slate-950 text-white">
     <header className="border-b border-white/10 px-5 py-4"><div className="mx-auto flex max-w-xl items-center justify-between"><div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-sky-500"><Bike/></span><div><strong className="block">ATTUAL ONE Entregas</strong><small className="text-slate-400">{delivery.storeName}</small></div></div><span className="rounded-lg bg-white/10 px-3 py-2 text-sm font-black">#{delivery.orderNumber}</span></div></header>
 
     <div className="mx-auto grid max-w-xl gap-4 p-4 pb-10">
+      {typeof delivery.orderTotalCents === "number" && (
+        <section className={`rounded-2xl p-5 ${isPaid ? "bg-emerald-100 text-emerald-950" : "bg-amber-100 text-amber-950"}`}>
+          <div className="flex items-start gap-3">
+            <Wallet className="mt-0.5 shrink-0" size={22}/>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-black uppercase tracking-wider">{isPaid ? "Já pago — apenas entregar" : "Cobrar na entrega"}</p>
+              <strong className="mt-1 block text-2xl font-black">{money.format(delivery.orderTotalCents / 100)}</strong>
+              <small className="mt-1 block font-semibold">{methodLabel}</small>
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="rounded-2xl bg-white p-5 text-slate-900">
         <p className="text-xs font-black tracking-wider text-sky-700">CLIENTE</p>
         <h1 className="mt-1 text-xl font-black">{delivery.customerName}</h1>
-        {delivery.customerPhone && <a className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-sky-700" href={`tel:${delivery.customerPhone}`}><Phone size={17}/>{delivery.customerPhone}</a>}
+        {delivery.customerPhone && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a className="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-3.5 py-2.5 text-sm font-bold text-slate-800" href={`tel:${delivery.customerPhone}`}><Phone size={16}/> Ligar</a>
+            {waHref && <a className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-sm font-bold text-white" target="_blank" rel="noreferrer" href={waHref}><MessageCircle size={16}/> WhatsApp</a>}
+          </div>
+        )}
       </section>
+
+      {delivery.items && delivery.items.length > 0 && (
+        <section className="rounded-2xl bg-white p-5 text-slate-900">
+          <div className="flex items-center gap-2 text-xs font-black tracking-wider text-slate-500"><ShoppingBag size={15}/> ITENS PARA CONFERIR ({delivery.items.reduce((sum, i) => sum + i.quantity, 0)})</div>
+          <ul className="mt-3 grid gap-2 text-sm">
+            {delivery.items.map((item, idx) => (
+              <li key={`${item.productName}-${idx}`} className="rounded-xl bg-slate-50 px-3 py-2">
+                <strong>{item.quantity}× {item.productName}</strong>
+                {item.note && <small className="mt-0.5 block text-slate-600">Obs.: {item.note}</small>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="rounded-2xl bg-white p-5 text-slate-900">
         <div className="flex gap-3"><MapPin className="mt-1 shrink-0 text-red-500"/><div><small className="font-bold text-slate-500">DESTINO</small><p className="mt-1 font-bold">{destination}</p>{mapsHref && <a href={mapsHref} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-black text-white"><Navigation size={17}/> Abrir navegação</a>}</div></div>
