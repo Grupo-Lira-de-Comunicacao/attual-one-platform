@@ -93,7 +93,13 @@ export function DeliveryTracking({ token, slug }: { token: string; slug?: string
                 <strong className="block truncate text-base font-black text-slate-900">{tracking.driverProfile.name}</strong>
                 {(tracking.driverProfile.vehicleModel || tracking.driverProfile.vehicleColor || tracking.driverProfile.vehiclePlate) && (
                   <p className="text-xs font-semibold text-slate-600">
-                    {[tracking.driverProfile.vehicleModel, tracking.driverProfile.vehicleColor, tracking.driverProfile.vehiclePlate].filter(Boolean).join(" · ")}
+                    {[tracking.driverProfile.vehicleModel, tracking.driverProfile.vehicleColor].filter(Boolean).join(" · ")}
+                    {tracking.driverProfile.vehiclePlate && (
+                      <>
+                        {(tracking.driverProfile.vehicleModel || tracking.driverProfile.vehicleColor) ? " · " : ""}
+                        <span className="whitespace-nowrap">{tracking.driverProfile.vehiclePlate}</span>
+                      </>
+                    )}
                   </p>
                 )}
                 {tracking.driverProfile.instagram && (
