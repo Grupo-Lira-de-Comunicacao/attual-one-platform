@@ -17,11 +17,20 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Star,
   UserRound,
   X,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import type { DeliveryDriver, DeliveryStatus } from "@/lib/delivery-types";
+
+type DeliveryRatingRow = {
+  delivery_id: string;
+  rating: number;
+  tags: string[];
+  comment: string | null;
+  created_at: string;
+};
 
 type DeliveryRow = {
   id: string;
@@ -160,6 +169,7 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
   const [tab, setTab] = useState<"deliveries" | "drivers">("deliveries");
   const [rows, setRows] = useState<DeliveryRow[]>([]);
   const [drivers, setDrivers] = useState<DeliveryDriver[]>([]);
+  const [ratings, setRatings] = useState<DeliveryRatingRow[]>([]);
   const [driversAvailable, setDriversAvailable] = useState(true);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("active");
@@ -194,7 +204,17 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
       .order("active", { ascending: false })
       .order("name", { ascending: true });
 
-    const [{ data, error: requestError }, driversResult] = await Promise.all([deliveriesPromise, driversPromise]);
+    const ratingsPromise = supabase
+      .from("delivery_ratings")
+      .select("delivery_id,rating,tags,comment,created_at")
+      .eq("company_id", companyId)
+      .order("created_at", { ascending: false });
+
+    const [{ data, error: requestError }, driversResult, ratingsResult] = await Promise.all([
+      deliveriesPromise,
+      driversPromise,
+      ratingsPromise,
+    ]);
 
     if (requestError) setError(requestError.message);
     else setRows((data ?? []) as unknown as DeliveryRow[]);
@@ -206,6 +226,10 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
     } else {
       setDriversAvailable(true);
       setDrivers((driversResult.data ?? []) as unknown as DeliveryDriver[]);
+    }
+
+    if (!ratingsResult.error) {
+      setRatings((ratingsResult.data ?? []) as unknown as DeliveryRatingRow[]);
     }
 
     setLoading(false);
@@ -243,6 +267,22 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
   const pendingCount = rows.filter((row) => row.status === "pending" && !row.driver_name).length;
   const assignedCount = rows.filter((row) => ["assigned", "ready"].includes(row.status)).length;
   const routeCount = rows.filter((row) => row.status === "out_for_delivery").length;
+  const ratingsByDelivery = new Map(ratings.map((r) => [r.delivery_id, r]));
+  const storeAvgRating = ratings.length > 0 ? ratings.reduce((sum, r) => sum + Number(r.rating), 0) / ratings.length : null;
+
+  function driverStats(driver: DeliveryDriver) {
+    const matched = rows
+      .filter((row) =>
+        row.driver_id
+          ? row.driver_id === driver.id
+          : Boolean(row.driver_name && row.driver_name.trim().toLowerCase() === driver.name.trim().toLowerCase()),
+      )
+      .map((row) => ratingsByDelivery.get(row.id))
+      .filter((r): r is DeliveryRatingRow => Boolean(r));
+    if (matched.length === 0) return null;
+    const avg = matched.reduce((sum, r) => sum + Number(r.rating), 0) / matched.length;
+    return { avg, count: matched.length };
+  }
 
   function pickRegisteredDriver(driverId: string) {
     setSelectedDriverId(driverId);
@@ -445,6 +485,7 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {drivers.map((driver) => {
               const vehicleText = [driver.vehicle_model, driver.vehicle_color, driver.vehicle_plate].filter(Boolean).join(" · ");
+              const stats = driverStats(driver);
               return (
                 <article key={driver.id} className={`panel grid gap-4 p-5 ${driver.active ? "" : "opacity-65"}`}>
                   <div className="flex items-start gap-3">
@@ -455,6 +496,19 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
                         <span className={`rounded-full px-2 py-0.5 text-[10px] font-black ${driver.active ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-600"}`}>
                           {driver.active ? "Ativo" : "Inativo"}
                         </span>
+                      </div>
+                      <div className="mt-1 flex items-center gap-1 text-xs font-bold text-slate-700">
+                        {stats ? (
+                          <>
+                            <Star size={13} className="fill-amber-400 text-amber-400" />
+                            <span>{stats.avg.toFixed(1).replace(".", ",")}</span>
+                            <span className="font-normal text-slate-500">
+                              · {stats.count} {stats.count === 1 ? "avaliação" : "avaliações"}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="font-normal text-slate-400">Sem avaliações ainda</span>
+                        )}
                       </div>
                       {driver.phone && (
                         <small className="mt-1 flex items-center gap-1 text-xs text-slate-600">
@@ -487,7 +541,7 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
         )
       ) : (
         <>
-          <div className="mb-5 grid gap-3 md:grid-cols-3">
+          <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <button type="button" onClick={() => setStatus("pending")} className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-left shadow-sm transition hover:border-amber-300">
               <span className="text-xs font-bold text-amber-700">Aguardando motoboy</span>
               <strong className="mt-1 block text-2xl text-amber-950">{pendingCount}</strong>
@@ -502,6 +556,16 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
               <span className="text-xs font-bold text-emerald-700">Em rota agora</span>
               <strong className="mt-1 block text-2xl text-emerald-950">{routeCount}</strong>
               <small className="text-emerald-700">GPS em acompanhamento</small>
+            </button>
+            <button type="button" onClick={() => setStatus("delivered")} className="rounded-xl border border-violet-200 bg-violet-50 p-4 text-left shadow-sm transition hover:border-violet-300">
+              <span className="text-xs font-bold text-violet-700">Avaliação média</span>
+              <strong className="mt-1 flex items-center gap-1.5 text-2xl text-violet-950">
+                <Star size={20} className="fill-amber-400 text-amber-400" />
+                {storeAvgRating !== null ? storeAvgRating.toFixed(1).replace(".", ",") : "—"}
+              </strong>
+              <small className="text-violet-700">
+                {ratings.length === 0 ? "nenhuma avaliação ainda" : `${ratings.length} ${ratings.length === 1 ? "avaliação" : "avaliações"}`}
+              </small>
             </button>
           </div>
 
@@ -682,6 +746,30 @@ export function DeliveryManager({ companyId }: { companyId?: string }) {
                           </button>
                         </div>
                       </details>
+                      {(() => {
+                        const rowRating = ratingsByDelivery.get(row.id);
+                        if (!rowRating) return null;
+                        return (
+                          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-950">
+                            <p className="text-[10px] font-black uppercase tracking-wider text-emerald-700">Avaliação do cliente</p>
+                            <div className="mt-1 flex items-center gap-0.5">
+                              {[1, 2, 3, 4, 5].map((n) => (
+                                <Star key={n} size={16} className={n <= rowRating.rating ? "fill-amber-400 text-amber-400" : "text-slate-300"} />
+                              ))}
+                              <span className="ml-1.5 text-xs font-black">{rowRating.rating}/5</span>
+                            </div>
+                            {Array.isArray(rowRating.tags) && rowRating.tags.length > 0 && (
+                              <div className="mt-2 flex flex-wrap gap-1">
+                                {rowRating.tags.map((tag) => (
+                                  <span key={tag} className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-800">{tag}</span>
+                                ))}
+                              </div>
+                            )}
+                            {rowRating.comment && <p className="mt-1.5 text-xs text-emerald-900">“{rowRating.comment}”</p>}
+                          </div>
+                        );
+                      })()}
+
                       {activeLocation && (
                         <a className="outline-button justify-center" target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${row.current_lat}&mlon=${row.current_lng}#map=17/${row.current_lat}/${row.current_lng}`}>
                           <ExternalLink size={16} /> Ver posição no mapa
