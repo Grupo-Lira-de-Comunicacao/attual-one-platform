@@ -25,6 +25,19 @@ jobs:
         run: npm ci
       - name: Tests
         run: npm test
+      - name: Padaria pizza SQL regression (isolated PostgreSQL)
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f a1-pizza-ci >/dev/null 2>&1 || true' EXIT
+          docker run --name a1-pizza-ci -e POSTGRES_PASSWORD=fixture-only -e POSTGRES_DB=a1_fixture -d postgres:16
+          for i in $(seq 1 30); do
+            if docker exec a1-pizza-ci pg_isready -U postgres -d a1_fixture; then break; fi
+            sleep 1
+          done
+          docker exec a1-pizza-ci pg_isready -U postgres -d a1_fixture
+          for sql in tests/sql/padaria-pizza-fixture.sql supabase/migrations/202612300001_padaria_pizza_average.sql tests/sql/padaria-pizza-regression.sql; do
+            docker exec -i a1-pizza-ci psql -U postgres -d a1_fixture -v ON_ERROR_STOP=1 < "$sql"
+          done
       - name: Type check
         run: npm run type-check
       - name: Lint M4 changed surface

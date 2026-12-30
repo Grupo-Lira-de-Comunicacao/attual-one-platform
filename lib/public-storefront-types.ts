@@ -38,7 +38,7 @@ export type PublicStoreConfig = {
   state: string;
   alcoholMinAge?: number;
   pizzaConfiguratorEnabled?: boolean;
-  pizzaHalfPriceRule?: "highest";
+  pizzaHalfPriceRule?: "highest" | "average";
 };
 
 export type PublicStoreCategory = {

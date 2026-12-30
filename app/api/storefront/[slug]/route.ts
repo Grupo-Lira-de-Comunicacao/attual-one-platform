@@ -1,3 +1,4 @@
+import { pizzaRuleForStore } from "@/lib/pizza-pricing";
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
@@ -122,7 +123,7 @@ async function loadStore(client: SupabaseClient, slug: string): Promise<PublicSt
       closedMessage: text(profile, "closed_message", "Estamos fechados agora. Volte no próximo horário!"), deliveryFee: Math.max(0, deliveryFeeCents) / 100,
       city: text(profile, "city", ""), state: text(profile, "state", ""), alcoholMinAge: Math.max(0, numberValue(profile, "alcohol_min_age", 0)) || undefined,
       pizzaConfiguratorEnabled: bool(profile, "pizza_configurator_enabled", false),
-      pizzaHalfPriceRule: halfRule === "highest" ? "highest" : undefined,
+      pizzaHalfPriceRule: pizzaRuleForStore(company.slug, halfRule),
     },
     categories: categories.map((row) => ({ id: row.id, name: row.name, description: row.description, displayOrder: row.display_order })),
     products: products.map((row) => {
