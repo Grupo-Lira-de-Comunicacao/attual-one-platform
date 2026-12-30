@@ -10,6 +10,7 @@ import { ReportsManager } from "@/components/reports-manager";
 import { LocalMigrationPanel } from "@/components/local-migration-panel";
 import { CompanySettings } from "@/components/company-settings";
 import { InstitutionalOrganogram } from "@/components/institutional-organogram";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSelectedCompanyId } from "@/lib/supabase/session";
 
 const sections: Record<string, { title: string; description: string }> = {
@@ -34,7 +35,16 @@ export async function generateMetadata({ params }: { params: Promise<{ section: 
 export default async function SectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
   if (section === "produtos" || section === "estoque") { const companyId = await getSelectedCompanyId(); return <CatalogManager initialView={section === "produtos" ? "products" : "stock"} companyId={companyId ?? undefined} />; }
-  if (section === "clientes" || section === "pedidos") { const companyId = await getSelectedCompanyId(); return <CommerceManager view={section === "clientes" ? "customers" : "orders"} companyId={companyId ?? undefined} />; }
+  if (section === "clientes" || section === "pedidos") {
+    const companyId = await getSelectedCompanyId();
+    let padariaPizza = false;
+    if (section === "pedidos" && companyId) {
+      const supabase = await createSupabaseServerClient();
+      const { data } = await supabase.from("companies").select("slug,public_profile").eq("id", companyId).eq("slug", "padaria-conquista").is("deleted_at", null).maybeSingle();
+      padariaPizza = data?.public_profile?.pizza_half_price_rule === "average" && data?.public_profile?.pizza_configurator_enabled === true;
+    }
+    return <CommerceManager view={section === "clientes" ? "customers" : "orders"} companyId={companyId ?? undefined} padariaPizza={padariaPizza} />;
+  }
   if (section === "entregas") { const companyId = await getSelectedCompanyId(); return <DeliveryManager companyId={companyId ?? undefined} />; }
   if (section === "pagamentos" || section === "cupons-e-fidelidade") { const companyId = await getSelectedCompanyId(); return <RewardsManager initialTab={section === "pagamentos" ? "payments" : "coupons"} companyId={companyId ?? undefined} />; }
   if (section === "relatorios") { const companyId = await getSelectedCompanyId(); return <ReportsManager companyId={companyId ?? undefined} />; }

@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, ChevronRight, Clock3, MapPin, Minus, Pizza, PlayCircle, Plus, Search, ShieldCheck, ShoppingBag, Store, X } from "lucide-react";
-import { PizzaConfigurator } from "@/components/pizza-configurator";
+import { PizzaConfigurator, PizzaModePicker, type PizzaMode } from "@/components/pizza-configurator";
+import { pizzaHalfPrice } from "@/lib/pizza-pricing";
 import { StoreCustomerAccount } from "@/components/store-customer-account";
 import {
   loadStoreCustomerProfile,
@@ -43,6 +44,8 @@ export function Storefront({ slug }: { slug: string }) {
   const [cart,setCart] = useState<CartItem[]>([]);
   const [cartOpen,setCartOpen] = useState(false);
   const [pizzaOpen,setPizzaOpen] = useState(false);
+  const [pizzaMode,setPizzaMode] = useState<PizzaMode | undefined>(undefined);
+  const openPizza = (mode?: PizzaMode) => { setPizzaMode(mode); setPizzaOpen(true); };
   const [checkout,setCheckout] = useState(false);
   const [confirmed,setConfirmed] = useState<PublicCheckoutResult|null>(null);
   const [message,setMessage] = useState<{type:"success"|"error";text:string}|null>(null);
@@ -75,9 +78,10 @@ export function Storefront({ slug }: { slug: string }) {
           ? store.products.find((candidate)=>candidate.id===item.configuration?.secondProductId)
           : undefined;
         if(item.configuration?.kind === "pizza" && item.configuration.mode === "half" && (!second || second.status!=="available")) continue;
+        if (second && store.config.pizzaHalfPriceRule === "average" && (product.trackStock || second.trackStock || product.id === second.id || product.categoryId !== second.categoryId || product.pizzaSize !== second.pizzaSize)) continue;
         const quantity = product.trackStock ? Math.min(item.quantity,product.currentStock) : item.quantity;
         if(quantity<1)continue;
-        const unitPrice = second ? Math.max(productPrice(product),productPrice(second)) : productPrice(product);
+        const unitPrice = second ? pizzaHalfPrice(productPrice(product),productPrice(second),store.config.pizzaHalfPriceRule) : productPrice(product);
         next.push({...item,productName:item.configuration ? item.productName : product.name,unitPrice,quantity});
       }
       if(!next.length){setMessage({type:"error",text:"Os itens desse pedido não estão disponíveis no momento."});return;}
@@ -103,6 +107,7 @@ export function Storefront({ slug }: { slug: string }) {
   const pizzaEnabled = Boolean(store?.config.pizzaConfiguratorEnabled && pizzaProducts.length);
   const query = search.trim().toLocaleLowerCase("pt-BR");
   const pizzaMatchesSearch = !query || pizzaProducts.some((product)=>`${product.pizzaFlavor??product.name} ${product.description}`.toLocaleLowerCase("pt-BR").includes(query));
+  const quickPizza = pizzaEnabled && slug === "padaria-conquista" && store?.config.pizzaHalfPriceRule === "average";
   const showPizzaCard = pizzaEnabled && (category==="all" || pizzaCategoryIds.has(category)) && pizzaMatchesSearch;
   const products = useMemo(()=>store?.products.filter((product)=>{
     if(pizzaEnabled && product.isPizza)return false;
@@ -142,9 +147,10 @@ export function Storefront({ slug }: { slug: string }) {
     <section className="store-cover"><div className="cover-pattern"/><div className="store-cover-copy"><span className="store-logo hero">{store.config.logoText}</span><div><p className="eyebrow">LOJA ONLINE</p><h1>{store.config.coverMessage}</h1><div className="store-meta"><span className={store.config.open?"open":"closed"}><i/>{store.config.open?"Aberto agora":"Fechado"}</span><span><Clock3/>{store.config.openingHours}</span>{location&&<span><MapPin/>{location}</span>}</div></div></div></section>
     {!store.config.open&&<div className="closed-banner"><Store/><span><strong>Loja fechada</strong><small>{store.config.closedMessage}</small></span></div>}
     <main id="cardapio" className="store-content">
+      {quickPizza && <PizzaModePicker disabled={orderDisabled} onChoose={openPizza}/>}
       <section className="store-toolbar"><label><Search/><input value={search} onChange={(event)=>setSearch(event.target.value)} placeholder="Buscar produtos"/></label><nav aria-label="Categorias"><button className={category==="all"?"active":""} onClick={()=>setCategory("all")}>Todos</button>{store.categories.map((item)=><button key={item.id} className={category===item.id?"active":""} onClick={()=>setCategory(item.id)}>{item.name}</button>)}</nav></section>
       {!showPizzaCard&&products.length===0?<div className="store-empty"><Search/><h2>Nenhum produto encontrado</h2><p>Tente outra busca ou categoria.</p></div>:<section className="store-products">
-        {showPizzaCard&&<button type="button" disabled={orderDisabled} onClick={()=>setPizzaOpen(true)} className="group overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60">
+        {showPizzaCard&&!quickPizza&&<button type="button" disabled={orderDisabled} onClick={()=>openPizza()} className="group overflow-hidden rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-amber-400 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-60">
           <div className="flex min-h-[210px] flex-col justify-between p-6">
             <div className="flex items-start justify-between gap-4"><span className="grid h-14 w-14 place-items-center rounded-full bg-amber-500 text-white shadow"><Pizza size={30}/></span><span className="rounded-full bg-slate-950 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-white">Inteira ou meio a meio</span></div>
             <div className="mt-8"><small className="font-black uppercase tracking-[.18em] text-amber-700">PIZZAS</small><h2 className="mt-1 text-2xl font-black text-slate-950">Monte sua pizza</h2><p className="mt-2 text-sm leading-5 text-slate-600">Escolha inteira ou meio a meio, tamanho e sabores em poucos passos.</p><span className="mt-5 flex items-center gap-1 text-sm font-black text-amber-700">Começar pedido <ChevronRight size={17}/></span></div>
@@ -155,10 +161,10 @@ export function Storefront({ slug }: { slug: string }) {
     <footer className="store-footer"><span className="store-logo">{store.config.logoText}</span><p>{store.config.name} · Loja criada com ATTUAL ONE</p></footer>
     <StoreCustomerAccount slug={slug}/>
     {cart.length>0&&<button className="mobile-cart-bar" onClick={()=>setCartOpen(true)}><span>{itemCount} itens</span><strong>Ver carrinho · {money.format(subtotal)}</strong></button>}
-    {pizzaOpen&&<PizzaConfigurator products={pizzaProducts} disabled={orderDisabled} onClose={()=>setPizzaOpen(false)} onAdd={addConfiguredPizza}/>} 
+    {pizzaOpen&&<PizzaConfigurator products={pizzaProducts} initialMode={pizzaMode} priceRule={store.config.pizzaHalfPriceRule} disabled={orderDisabled} onClose={()=>setPizzaOpen(false)} onAdd={addConfiguredPizza}/>}
     {cartOpen&&<CartDrawer cart={cart} subtotal={subtotal} containsAgeRestricted={containsAgeRestricted} onClose={()=>setCartOpen(false)} onQuantity={updateQuantity} onItem={updateItem} onClear={()=>setCart([])} onCheckout={()=>{setCartOpen(false);setCheckout(true);}}/>}
     {checkout&&<CheckoutModal slug={slug} store={store} cart={cart} subtotal={subtotal} initialCoupon={preferredCoupon} onClose={()=>setCheckout(false)} onConfirmed={(order)=>{setCheckout(false);setCart([]);setPreferredCoupon("");setConfirmed(order);window.dispatchEvent(new Event("attual-one:customer-memory-updated"));}}/>}
-    {confirmed&&<Confirmation order={confirmed} slug={slug} onClose={()=>setConfirmed(null)}/>} 
+    {confirmed&&<Confirmation order={confirmed} slug={slug} onClose={()=>setConfirmed(null)}/>}
   </div>;
 }
 
