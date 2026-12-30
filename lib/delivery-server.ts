@@ -1,5 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
-import type { DeliveryRatingSummary, DriverDelivery, DriverDeliveryItem, PublicDeliveryTracking } from "@/lib/delivery-types";
+import type {
+  DeliveryRatingSummary,
+  DriverDelivery,
+  DriverDeliveryItem,
+  PublicDeliveryTracking,
+  PublicDriverProfile,
+} from "@/lib/delivery-types";
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -20,7 +26,36 @@ function addressRecord(value: unknown) {
     : {};
 }
 
-export function toPublicDelivery(row: Record<string, unknown>, rating?: DeliveryRatingSummary): PublicDeliveryTracking {
+function sanitizeInstagramHandle(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const cleaned = raw.trim().replace(/^@+/, "").replace(/[^a-zA-Z0-9._]/g, "");
+  return cleaned ? cleaned.slice(0, 40) : undefined;
+}
+
+/**
+ * Converte um registro de delivery_drivers em perfil público seguro (LGPD).
+ * Telefone/WhatsApp pessoal nunca é retornado; Instagram apenas com opt-in explícito.
+ */
+export function toPublicDriverProfile(row: Record<string, unknown> | null | undefined): PublicDriverProfile | undefined {
+  if (!row || typeof row !== "object") return undefined;
+  const name = typeof row.name === "string" && row.name.trim() ? row.name.trim() : undefined;
+  if (!name) return undefined;
+  const optInInstagram = row.show_instagram_publicly === true;
+  return {
+    name,
+    photoUrl: typeof row.photo_url === "string" && row.photo_url.trim() ? row.photo_url.trim() : undefined,
+    vehicleModel: typeof row.vehicle_model === "string" && row.vehicle_model.trim() ? row.vehicle_model.trim() : undefined,
+    vehicleColor: typeof row.vehicle_color === "string" && row.vehicle_color.trim() ? row.vehicle_color.trim() : undefined,
+    vehiclePlate: typeof row.vehicle_plate === "string" && row.vehicle_plate.trim() ? row.vehicle_plate.trim().toUpperCase() : undefined,
+    instagram: optInInstagram ? sanitizeInstagramHandle(row.instagram) : undefined,
+  };
+}
+
+export function toPublicDelivery(
+  row: Record<string, unknown>,
+  rating?: DeliveryRatingSummary,
+  driverProfile?: PublicDriverProfile,
+): PublicDeliveryTracking {
   const order = (Array.isArray(row.orders) ? row.orders[0] : row.orders) as Record<string, unknown> | null;
   const company = (Array.isArray(row.companies) ? row.companies[0] : row.companies) as Record<string, unknown> | null;
   const address = addressRecord(order?.delivery_address);
@@ -41,7 +76,8 @@ export function toPublicDelivery(row: Record<string, unknown>, rating?: Delivery
     deliveryStatus: String(row.status ?? "pending") as PublicDeliveryTracking["deliveryStatus"],
     storeName: String(company?.name ?? "Estabelecimento"),
     storeSlug: String(company?.slug ?? ""),
-    driverName: typeof row.driver_name === "string" && row.driver_name ? row.driver_name : undefined,
+    driverName: driverProfile?.name ?? (typeof row.driver_name === "string" && row.driver_name ? row.driver_name : undefined),
+    driverProfile,
     currentLocation: location,
     destination: order?.delivery_address ? {
       street: typeof address.street === "string" ? address.street : undefined,

@@ -25,6 +25,36 @@ export type DeliveryRatingSummary = {
   createdAt: string;
 };
 
+/**
+ * Perfil público do motoboy exibido na tela "SIGA SUA ENTREGA" (estilo Uber).
+ * LGPD: WhatsApp/telefone pessoal NUNCA é incluído aqui.
+ * Instagram só aparece quando show_instagram_publicly === true.
+ */
+export type PublicDriverProfile = {
+  name: string;
+  photoUrl?: string;
+  vehicleModel?: string;
+  vehicleColor?: string;
+  vehiclePlate?: string;
+  instagram?: string;
+};
+
+export type DeliveryDriver = {
+  id: string;
+  company_id: string;
+  name: string;
+  phone: string | null;
+  photo_url: string | null;
+  vehicle_model: string | null;
+  vehicle_color: string | null;
+  vehicle_plate: string | null;
+  instagram: string | null;
+  show_instagram_publicly: boolean;
+  active: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
 export type PublicDeliveryTracking = {
   orderNumber: number;
   orderStatus: string;
@@ -32,6 +62,7 @@ export type PublicDeliveryTracking = {
   storeName: string;
   storeSlug: string;
   driverName?: string;
+  driverProfile?: PublicDriverProfile;
   currentLocation?: { lat: number; lng: number; accuracy?: number; updatedAt: string };
   destination?: { street?: string; number?: string; district?: string; city?: string };
   updatedAt: string;
