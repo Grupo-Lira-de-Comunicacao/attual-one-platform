@@ -35,7 +35,7 @@ const PADARIA_SHOWCASE: VideoShowcase[] = [
     subtitle: "Massa artesanal, queijo derretendo e entrega rápida na região.",
     videoUrl: "/videos/padaria-conquista/pizza-calabresa-h.mp4",
     posterUrl: "/videos/padaria-conquista/pizza-calabresa-h.jpg",
-    priceTag: "Seg–Qui R$ 29,90*",
+    priceTag: "Seg–Qui R$ 49,90*",
   },
   {
     id: "xbacon",
@@ -254,7 +254,7 @@ export function StoreLandingPage({ slug }: { slug: string }) {
               Promoção de segunda a quinta*
             </p>
             <h2 className="mt-1 font-serif text-2xl font-bold text-white sm:text-3xl">
-              Pizza Grande por <span className="text-[#E8AC36]">R$ 29,90</span>
+              Pizza Grande por <span className="text-[#E8AC36]">R$ 49,90</span>
             </h2>
             <p className="mt-1 text-xs text-[#F7EAD5]/90">
               Sabores participantes: {PADARIA_PROMO_FLAVORS.join(" · ")}. *Exceto feriados.
