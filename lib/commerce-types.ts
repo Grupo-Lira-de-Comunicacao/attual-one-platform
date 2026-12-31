@@ -1,4 +1,5 @@
 import type { StorageAdapter } from "./catalog-types.ts";
+import type { PublicItemConfiguration } from "./public-storefront-types.ts";
 
 export type CustomerStatus = "active" | "inactive";
 export type FulfillmentType = "pickup" | "delivery" | "dine_in";
@@ -14,7 +15,7 @@ export interface Customer {
 }
 export interface OrderItem {
   id: string; productId: string; productName: string; unitPrice: number; quantity: number;
-  additions: string[]; note?: string; total: number;
+  additions: string[]; note?: string; total: number; configuration?: PublicItemConfiguration;
 }
 export interface Order {
   id: string; companyId: string; number: number; customerId?: string; customerName: string; customerPhone?: string;

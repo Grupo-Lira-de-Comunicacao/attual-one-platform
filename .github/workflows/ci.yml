@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -25,6 +25,19 @@ jobs:
         run: npm ci
       - name: Tests
         run: npm test
+      - name: Padaria pizza SQL regression (isolated PostgreSQL)
+        run: |
+          set -euo pipefail
+          trap 'docker rm -f a1-pizza-ci >/dev/null 2>&1 || true' EXIT
+          docker run --name a1-pizza-ci -e POSTGRES_PASSWORD=fixture-only -e POSTGRES_DB=a1_fixture -d postgres:16
+          for i in $(seq 1 30); do
+            if docker exec a1-pizza-ci pg_isready -h 127.0.0.1 -U postgres -d a1_fixture; then break; fi
+            sleep 1
+          done
+          docker exec a1-pizza-ci pg_isready -h 127.0.0.1 -U postgres -d a1_fixture
+          for sql in tests/sql/padaria-pizza-fixture.sql supabase/migrations/202612300001_padaria_pizza_average.sql supabase/migrations/202612300002_padaria_promo_holidays_2027.sql tests/sql/padaria-pizza-regression.sql tests/sql/padaria-pizza-rls.sql; do
+            docker exec -i a1-pizza-ci psql -U postgres -d a1_fixture -v ON_ERROR_STOP=1 < "$sql"
+          done
       - name: Type check
         run: npm run type-check
       - name: Lint M4 changed surface
@@ -49,3 +62,18 @@ jobs:
           grep -q 'external_action_allowed: false' app/api/integrations/matrix/signals/route.ts
           grep -q 'processing_status: "suppressed"' app/api/integrations/matrix/links/route.ts
           grep -q 'pii_sent_to_matrix: false' app/api/storefront/[slug]/account/matrix-link/route.ts
+      - name: Padaria browser regression (fixture only)
+        run: |
+          set -euo pipefail
+          npm install --prefix /tmp/a1-pw --no-save --package-lock=false playwright@1.57.0
+          /tmp/a1-pw/node_modules/.bin/playwright install chromium
+          mkdir -p app/loja/pizza-homologacao
+          cp tests/browser/padaria-pizza-fixture.tsx app/loja/pizza-homologacao/page.tsx
+          NEXT_PUBLIC_DATA_MODE=local npm run dev -- --hostname 127.0.0.1 --port 3100 > /tmp/a1-pizza-browser.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; rm -rf app/loja/pizza-homologacao; cat /tmp/a1-pizza-browser.log' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3100/loja/pizza-homologacao >/dev/null; then break; fi
+            sleep 2
+          done
+          node tests/browser/padaria-pizza.mjs

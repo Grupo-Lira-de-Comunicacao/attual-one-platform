@@ -6,30 +6,43 @@ import { PUBLIC, MEMBERSHIP_ROUTES, PLATFORM_ADMIN_ROUTES, resolveAccessDecision
 const STORE_HOST = "loja.attualone.com.br";
 const APP_HOST = "app.attualone.com.br";
 const ROOT_HOSTS = new Set(["attualone.com.br", "www.attualone.com.br"]);
-const STATIC_ASSET_EXTENSIONS = /\.(?:png|jpe?g|webp|svg|gif|ico|avif|woff2?|css|js|map)$/i;
-
-export function isStaticBrandOrMediaPath(pathname: string): boolean {
-  return (
-    pathname.startsWith("/brands/") ||
-    pathname.startsWith("/icons/") ||
-    pathname.startsWith("/_next/") ||
-    pathname === "/favicon.ico" ||
-    pathname === "/manifest.webmanifest" ||
-    pathname === "/sw.js" ||
-    STATIC_ASSET_EXTENSIONS.test(pathname)
-  );
-}
+const CUSTOM_STORE_HOSTS: Record<string, string> = {
+  "padariaconquista.grupolira.com": "padaria-conquista",
+  "www.padariaconquista.grupolira.com": "padaria-conquista",
+};
 
 export async function proxy(request: NextRequest) {
   const hostname = request.headers.get("host")?.split(":")[0]?.toLowerCase() ?? "";
   const pathname = request.nextUrl.pathname;
 
-  if (isStaticBrandOrMediaPath(pathname)) {
-    return NextResponse.next();
-  }
-
   if (request.method === "POST" && pathname === "/api/storefront/padaria-conquista" && request.cookies.get("attual_age_18")?.value !== "1") {
     return NextResponse.json({ error: "Confirme que você tem 18 anos ou mais antes de concluir pedidos nesta loja." }, { status: 403 });
+  }
+
+  const customSlug = CUSTOM_STORE_HOSTS[hostname];
+  if (customSlug) {
+    if (pathname.startsWith("/api/") || pathname.startsWith("/loja/")) {
+      return NextResponse.next();
+    }
+    const url = request.nextUrl.clone();
+    if (pathname === "/" || pathname === "/site") {
+      url.pathname = `/loja/${customSlug}/site`;
+      return NextResponse.rewrite(url);
+    }
+    if (pathname === "/menu" || pathname.startsWith("/menu/")) {
+      url.pathname = `/loja/${customSlug}${pathname}`;
+      return NextResponse.rewrite(url);
+    }
+    if (pathname === "/pedido" || pathname === "/loja") {
+      url.pathname = `/loja/${customSlug}`;
+      return NextResponse.rewrite(url);
+    }
+    if (pathname.startsWith("/rastreamento/")) {
+      url.pathname = `/loja/${customSlug}${pathname}`;
+      return NextResponse.rewrite(url);
+    }
+    url.pathname = `/loja/${customSlug}/site`;
+    return NextResponse.rewrite(url);
   }
 
   if (hostname === STORE_HOST) {
@@ -106,7 +119,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|brands/|icons/|favicon.ico|manifest.webmanifest|sw.js|.*\\.(?:png|jpe?g|webp|svg|gif|ico|avif|woff2?)$).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|brands/|videos/|.*\\.(?:png|jpg|jpeg|webp|svg|gif|ico|mp4|webm|mov)$).*)"],
 };
