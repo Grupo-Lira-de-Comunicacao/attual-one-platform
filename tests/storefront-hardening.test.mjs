@@ -36,9 +36,10 @@ test("P0: logos oficiais em public/brands possuem assinatura binaria valida (nun
 
 test("P0: proxy.ts protege /brands/ e extensoes de imagem contra rewrite para /loja", () => {
   const proxySrc = fs.readFileSync(path.resolve(process.cwd(), "proxy.ts"), "utf8");
-  assert.match(proxySrc, /pathname\.startsWith\("\/brands\/"\)/);
+  assert.match(proxySrc, /matcher:\s*\[/);
   assert.match(proxySrc, /brands\//);
-  assert.match(proxySrc, /jpe\?g\|webp\|svg/);
+  assert.match(proxySrc, /videos\//);
+  assert.match(proxySrc, /jpg\|jpeg\|webp\|svg/);
 });
 
 test("P1: gate 18+ usa cookie de 30 dias consistente com localStorage", () => {
