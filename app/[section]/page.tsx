@@ -34,7 +34,16 @@ export async function generateMetadata({ params }: { params: Promise<{ section: 
 
 export default async function SectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
-  if (section === "produtos" || section === "estoque") { const companyId = await getSelectedCompanyId(); return <CatalogManager initialView={section === "produtos" ? "products" : "stock"} companyId={companyId ?? undefined} />; }
+  if (section === "produtos" || section === "estoque") {
+    const companyId = await getSelectedCompanyId();
+    let companyName: string | undefined;
+    if (companyId) {
+      const supabase = await createSupabaseServerClient();
+      const { data } = await supabase.from("companies").select("name").eq("id", companyId).is("deleted_at", null).maybeSingle();
+      companyName = typeof data?.name === "string" && data.name.trim() ? data.name.trim() : undefined;
+    }
+    return <CatalogManager initialView={section === "produtos" ? "products" : "stock"} companyId={companyId ?? undefined} companyName={companyName} />;
+  }
   if (section === "clientes" || section === "pedidos") {
     const companyId = await getSelectedCompanyId();
     let padariaPizza = false;
