@@ -20,7 +20,13 @@ export const viewport: Viewport = {
   themeColor: "#0F4C5C",
 };
 
-const PUBLIC_HOSTS = new Set(["attualone.com.br", "www.attualone.com.br", "loja.attualone.com.br"]);
+const PUBLIC_HOSTS = new Set([
+  "attualone.com.br",
+  "www.attualone.com.br",
+  "loja.attualone.com.br",
+  "padariaconquista.grupolira.com",
+  "www.padariaconquista.grupolira.com",
+]);
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const requestHeaders = await headers();
