@@ -6,6 +6,10 @@ import { PUBLIC, MEMBERSHIP_ROUTES, PLATFORM_ADMIN_ROUTES, resolveAccessDecision
 const STORE_HOST = "loja.attualone.com.br";
 const APP_HOST = "app.attualone.com.br";
 const ROOT_HOSTS = new Set(["attualone.com.br", "www.attualone.com.br"]);
+const CUSTOM_STORE_HOSTS: Record<string, string> = {
+  "padariaconquista.grupolira.com": "padaria-conquista",
+  "www.padariaconquista.grupolira.com": "padaria-conquista",
+};
 
 export async function proxy(request: NextRequest) {
   const hostname = request.headers.get("host")?.split(":")[0]?.toLowerCase() ?? "";
@@ -13,6 +17,32 @@ export async function proxy(request: NextRequest) {
 
   if (request.method === "POST" && pathname === "/api/storefront/padaria-conquista" && request.cookies.get("attual_age_18")?.value !== "1") {
     return NextResponse.json({ error: "Confirme que você tem 18 anos ou mais antes de concluir pedidos nesta loja." }, { status: 403 });
+  }
+
+  const customSlug = CUSTOM_STORE_HOSTS[hostname];
+  if (customSlug) {
+    if (pathname.startsWith("/api/") || pathname.startsWith("/loja/")) {
+      return NextResponse.next();
+    }
+    const url = request.nextUrl.clone();
+    if (pathname === "/" || pathname === "/site") {
+      url.pathname = `/loja/${customSlug}/site`;
+      return NextResponse.rewrite(url);
+    }
+    if (pathname === "/menu" || pathname.startsWith("/menu/")) {
+      url.pathname = `/loja/${customSlug}${pathname}`;
+      return NextResponse.rewrite(url);
+    }
+    if (pathname === "/pedido" || pathname === "/loja") {
+      url.pathname = `/loja/${customSlug}`;
+      return NextResponse.rewrite(url);
+    }
+    if (pathname.startsWith("/rastreamento/")) {
+      url.pathname = `/loja/${customSlug}${pathname}`;
+      return NextResponse.rewrite(url);
+    }
+    url.pathname = `/loja/${customSlug}/site`;
+    return NextResponse.rewrite(url);
   }
 
   if (hostname === STORE_HOST) {
