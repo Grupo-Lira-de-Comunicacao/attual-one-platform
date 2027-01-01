@@ -33,6 +33,10 @@ export async function proxy(request: NextRequest) {
       url.pathname = `/loja/${customSlug}${pathname}`;
       return NextResponse.rewrite(url);
     }
+    if (pathname === "/live" || pathname.startsWith("/live/")) {
+      url.pathname = `/loja/${customSlug}${pathname}`;
+      return NextResponse.rewrite(url);
+    }
     if (pathname === "/pedido" || pathname === "/loja") {
       url.pathname = `/loja/${customSlug}`;
       return NextResponse.rewrite(url);
