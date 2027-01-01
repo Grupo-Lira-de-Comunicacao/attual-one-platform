@@ -29,7 +29,7 @@ async function requireMember(companyId: string) {
     return { ok: false as const, response: NextResponse.json({ error: "Sessão expirada." }, { status: 401 }) };
   }
   const { data: membership } = await supabase
-    .from("company_memberships")
+    .from("company_users")
     .select("company_id")
     .eq("company_id", companyId)
     .eq("user_id", userData.user.id)
