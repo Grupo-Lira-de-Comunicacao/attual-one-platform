@@ -230,8 +230,8 @@ export function LiveCommerceAdmin({
   if (!companyId) {
     return (
       <div className="page">
-        <div className="rounded-3xl border border-[#232b42] bg-[#0b101d] p-8 text-slate-100 shadow-2xl">
-          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#b4a7ff]">LIVE COMMERCE</p>
+        <div className="rounded-3xl border border-[#123761] bg-[#061529] p-8 text-slate-100 shadow-2xl">
+          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#00D1C1]">LIVE COMMERCE</p>
           <h1 className="mt-1 text-2xl font-black">Mesa de operação da live</h1>
           <p className="mt-2 text-sm text-slate-400">Selecione uma empresa para gerenciar sessões ao vivo.</p>
         </div>
@@ -241,11 +241,11 @@ export function LiveCommerceAdmin({
 
   return (
     <div className="page">
-      <div className="space-y-5 rounded-3xl border border-[#232b42] bg-[#0b101d] p-5 text-slate-100 shadow-2xl sm:p-6">
+      <div className="space-y-5 rounded-3xl border border-[#123761] bg-[#061529] p-5 text-slate-100 shadow-2xl sm:p-6">
         {/* Cabeçalho */}
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#1d253a] pb-4">
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#12345c] pb-4">
           <div>
-            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#b4a7ff]">
+            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#00D1C1]">
               DIREÇÃO COMERCIAL · {companyName || "ATTUAL ONE"}
             </p>
             <h1 className="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">
@@ -255,8 +255,8 @@ export function LiveCommerceAdmin({
               Atualize o produto exibido no celular dos clientes e no OBS Studio em tempo real.
             </p>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-300">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#00D1C1]/40 bg-[#00D1C1]/10 px-3 py-1 text-[11px] font-bold text-[#6EF3E0]">
+            <span className="h-2 w-2 rounded-full bg-[#00D1C1]" />
             Sincronização conectada
           </span>
         </header>
@@ -275,22 +275,22 @@ export function LiveCommerceAdmin({
 
         {/* 4 KPIs superiores (estilo Live Commerce Control Lab) */}
         <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4">
+          <div className="rounded-2xl border border-[#123761] bg-[#09203d] p-4">
             <p className="text-[11px] font-bold text-slate-400">Sessões cadastradas</p>
             <strong className="mt-2 block text-3xl font-black text-white">{sessions.length}</strong>
             <small className="text-[10px] text-slate-500">Nesta empresa</small>
           </div>
-          <div className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4">
+          <div className="rounded-2xl border border-[#123761] bg-[#09203d] p-4">
             <p className="text-[11px] font-bold text-slate-400">Sessões ao vivo</p>
             <strong className="mt-2 block text-3xl font-black text-white">{totalLiveCount}</strong>
             <small className="text-[10px] text-slate-500">Estado comercial</small>
           </div>
-          <div className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4">
+          <div className="rounded-2xl border border-[#123761] bg-[#09203d] p-4">
             <p className="text-[11px] font-bold text-slate-400">Cliques contabilizados</p>
             <strong className="mt-2 block text-3xl font-black text-white">{totalClicksCount}</strong>
             <small className="text-[10px] text-slate-500">Interesse na vitrine</small>
           </div>
-          <div className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4">
+          <div className="rounded-2xl border border-[#123761] bg-[#09203d] p-4">
             <p className="text-[11px] font-bold text-slate-400">Produtos disponíveis</p>
             <strong className="mt-2 block text-3xl font-black text-white">{products.length}</strong>
             <small className="text-[10px] text-slate-500">Catálogo real sincronizado</small>
@@ -299,7 +299,7 @@ export function LiveCommerceAdmin({
 
         {/* Sessão selecionada + botões de estado */}
         {activeSession && (
-          <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1f2840] bg-[#111728] px-4 py-3.5">
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#123761] bg-[#09203d] px-4 py-3.5">
             <div className="min-w-0">
               <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Sessão selecionada</p>
               <div className="mt-0.5 flex flex-wrap items-center gap-2">
@@ -335,7 +335,7 @@ export function LiveCommerceAdmin({
                   type="button"
                   disabled={busy}
                   onClick={() => void updateSession({ status: "ended" })}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#2d3857] bg-[#182038] px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-[#212c4a] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#1c4b82] bg-[#0c2b52] px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-[#113a6c] disabled:opacity-50"
                 >
                   <Square size={13} /> Encerrar
                 </button>
@@ -348,17 +348,17 @@ export function LiveCommerceAdmin({
         <div className="grid gap-4 lg:grid-cols-[1.45fr_1fr]">
           {/* Coluna Esquerda: Hero NO AR + Próximo item */}
           <div className="space-y-4">
-            <section className="rounded-2xl border border-[#283352] bg-[#111728] p-4 sm:p-5">
+            <section className="rounded-2xl border border-[#164273] bg-[#09203d] p-4 sm:p-5">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="text-sm font-black text-white">Produto NO AR</h2>
                 {activeSession && (
-                  <span className="rounded-full border border-[#2d3857] bg-[#182038] px-2.5 py-0.5 text-[11px] font-bold text-[#c4b8ff]">
+                  <span className="rounded-full border border-[#1c4b82] bg-[#0c2b52] px-2.5 py-0.5 text-[11px] font-bold text-[#6EF3E0]">
                     Sequência {activeSession.revision}
                   </span>
                 )}
               </div>
 
-              <div className="relative overflow-hidden rounded-2xl border border-[#3a3366] bg-gradient-to-br from-[#1b1f3b] via-[#221d42] to-[#11162a] p-5">
+              <div className="relative overflow-hidden rounded-2xl border border-[#00B4FF]/45 bg-gradient-to-br from-[#0A2D56] via-[#09325e] to-[#061529] p-5">
                 {onAirProduct ? (
                   <div className="flex flex-wrap items-center gap-4">
                     {onAirProduct.imageUrl ? (
@@ -369,17 +369,17 @@ export function LiveCommerceAdmin({
                         className="h-24 w-24 shrink-0 rounded-xl border border-white/15 object-cover shadow-lg"
                       />
                     ) : (
-                      <div className="grid h-24 w-24 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/5 text-[#b4a7ff]">
+                      <div className="grid h-24 w-24 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/5 text-[#00D1C1]">
                         <Sparkles size={28} />
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#d6ccff]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#6EF3E0]">
                         Produto em destaque
                       </span>
                       <h3 className="mt-2 text-2xl font-black leading-tight text-white">{onAirProduct.name}</h3>
                       <div className="mt-1.5 flex items-baseline gap-2.5">
-                        <strong className="text-2xl font-black text-[#c7bcff]">
+                        <strong className="text-2xl font-black text-[#00D1C1]">
                           {money.format(effectivePrice(onAirProduct))}
                         </strong>
                         {typeof onAirProduct.promotionalPrice === "number" &&
@@ -404,7 +404,7 @@ export function LiveCommerceAdmin({
                   </div>
                 ) : (
                   <div className="py-4 text-center">
-                    <p className="text-xs font-black uppercase tracking-[0.18em] text-[#b4a7ff]">Nenhum produto no ar</p>
+                    <p className="text-xs font-black uppercase tracking-[0.18em] text-[#00D1C1]">Nenhum produto no ar</p>
                     <p className="mt-1 text-xs text-slate-400">
                       Escolha um item na lista abaixo para exibir agora no celular e no OBS.
                     </p>
@@ -424,7 +424,7 @@ export function LiveCommerceAdmin({
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Buscar produto..."
-                      className="rounded-xl border border-[#2a3452] bg-[#0b101d] py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-[#b4a7ff] focus:outline-none"
+                      className="rounded-xl border border-[#1b4678] bg-[#061529] py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-[#00B4FF] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -442,8 +442,8 @@ export function LiveCommerceAdmin({
                           key={p.id}
                           className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition ${
                             isOnAir
-                              ? "border-[#8f7dff] bg-[#211d40]"
-                              : "border-[#1f2840] bg-[#0d1323] hover:border-[#344166]"
+                              ? "border-[#00B4FF] bg-[#0c315c]"
+                              : "border-[#123761] bg-[#07182f] hover:border-[#00B4FF]/60"
                           }`}
                         >
                           <div className="flex min-w-0 items-center gap-3">
@@ -451,7 +451,7 @@ export function LiveCommerceAdmin({
                               // eslint-disable-next-line @next/next/no-img-element
                               <img src={p.imageUrl} alt={p.name} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
                             ) : (
-                              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#182038] text-[#b4a7ff]">
+                              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#0c2b52] text-[#00D1C1]">
                                 <Sparkles size={14} />
                               </div>
                             )}
@@ -459,7 +459,7 @@ export function LiveCommerceAdmin({
                               <strong className="block truncate text-xs font-bold text-white">{p.name}</strong>
                               <span className="flex items-center gap-1.5 text-[11px] text-slate-400">
                                 {money.format(effectivePrice(p))}
-                                {p.videoUrl && <Play size={10} className="text-[#b4a7ff]" />}
+                                {p.videoUrl && <Play size={10} className="text-[#00D1C1]" />}
                               </span>
                             </div>
                           </div>
@@ -471,7 +471,7 @@ export function LiveCommerceAdmin({
                             className={`shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-black transition disabled:opacity-40 ${
                               isOnAir
                                 ? "bg-red-600 text-white hover:bg-red-500"
-                                : "bg-[#c7bcff] text-[#14102b] hover:bg-[#d8d0ff]"
+                                : "bg-[#00B4FF] text-[#05182e] hover:bg-[#00D1C1]"
                             }`}
                           >
                             {isOnAir ? "No ar" : "Destacar"}
@@ -489,9 +489,9 @@ export function LiveCommerceAdmin({
           <div className="space-y-4">
             {/* Link da vitrine */}
             {publicUrl && (
-              <section className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4 space-y-3">
+              <section className="rounded-2xl border border-[#123761] bg-[#09203d] p-4 space-y-3">
                 <h2 className="text-sm font-black text-white">Link da vitrine</h2>
-                <div className="rounded-xl border border-[#232d48] bg-[#0b101d] px-3 py-2">
+                <div className="rounded-xl border border-[#173f6e] bg-[#061529] px-3 py-2">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Celular do cliente</p>
                   <code className="mt-1 block truncate text-xs text-slate-200">{publicUrl}</code>
                 </div>
@@ -507,23 +507,23 @@ export function LiveCommerceAdmin({
                   <button
                     type="button"
                     onClick={() => void handleCopy("pub", publicUrl)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#2d3857] bg-[#182038] px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-[#212c4a]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#1c4b82] bg-[#0c2b52] px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-[#113a6c]"
                   >
                     {copiedKey === "pub" ? <Check size={13} /> : <Copy size={13} />}
                     {copiedKey === "pub" ? "Copiado" : "Copiar link"}
                   </button>
                 </div>
 
-                <div className="border-t border-[#1d253a] pt-3">
+                <div className="border-t border-[#12345c] pt-3">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Overlay OBS (Browser Source)</p>
                   <div className="mt-1.5 flex items-center gap-2">
-                    <code className="min-w-0 flex-1 truncate rounded-lg bg-[#0b101d] px-2.5 py-1.5 text-[11px] text-slate-300">
+                    <code className="min-w-0 flex-1 truncate rounded-lg bg-[#061529] px-2.5 py-1.5 text-[11px] text-slate-300">
                       {overlayUrl}
                     </code>
                     <button
                       type="button"
                       onClick={() => void handleCopy("obs", overlayUrl)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#2d3857] bg-[#182038] px-2.5 py-1.5 text-[11px] font-bold text-slate-200 hover:bg-[#212c4a]"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#1c4b82] bg-[#0c2b52] px-2.5 py-1.5 text-[11px] font-bold text-slate-200 hover:bg-[#113a6c]"
                     >
                       {copiedKey === "obs" ? <Check size={12} /> : <Copy size={12} />}
                       {copiedKey === "obs" ? "Copiado" : "OBS"}
@@ -534,12 +534,12 @@ export function LiveCommerceAdmin({
             )}
 
             {/* Estatísticas da sessão */}
-            <section className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4">
+            <section className="rounded-2xl border border-[#123761] bg-[#09203d] p-4">
               <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">
                 Estatísticas da sessão
               </p>
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-[#1f2840] bg-[#0b101d] p-3.5">
+                <div className="rounded-xl border border-[#123761] bg-[#061529] p-3.5">
                   <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
                     <Eye size={13} /> Visitas
                   </span>
@@ -548,7 +548,7 @@ export function LiveCommerceAdmin({
                   </strong>
                   <small className="text-[10px] text-slate-500">Na sessão atual</small>
                 </div>
-                <div className="rounded-xl border border-[#1f2840] bg-[#0b101d] p-3.5">
+                <div className="rounded-xl border border-[#123761] bg-[#061529] p-3.5">
                   <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
                     <MousePointerClick size={13} /> Cliques
                   </span>
@@ -561,21 +561,21 @@ export function LiveCommerceAdmin({
             </section>
 
             {/* Nova sessão + lista de sessões */}
-            <section className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4 space-y-3">
+            <section className="rounded-2xl border border-[#123761] bg-[#09203d] p-4 space-y-3">
               <h2 className="text-sm font-black text-white">Sessões</h2>
               <form onSubmit={handleCreate} className="space-y-2">
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Nova live (ex.: Sexta da Pizza)"
-                  className="w-full rounded-xl border border-[#2a3452] bg-[#0b101d] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#b4a7ff] focus:outline-none"
+                  className="w-full rounded-xl border border-[#1b4678] bg-[#061529] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#00B4FF] focus:outline-none"
                   required
                 />
                 <input
                   value={streamUrl}
                   onChange={(e) => setStreamUrl(e.target.value)}
                   placeholder="URL player HTTPS (opcional)"
-                  className="w-full rounded-xl border border-[#2a3452] bg-[#0b101d] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#b4a7ff] focus:outline-none"
+                  className="w-full rounded-xl border border-[#1b4678] bg-[#061529] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#00B4FF] focus:outline-none"
                 />
                 <button
                   type="submit"
@@ -586,11 +586,11 @@ export function LiveCommerceAdmin({
                 </button>
               </form>
 
-              <div className="space-y-2 border-t border-[#1d253a] pt-3">
+              <div className="space-y-2 border-t border-[#12345c] pt-3">
                 {loading ? (
                   <p className="text-xs text-slate-400">Carregando...</p>
                 ) : sessions.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#2a3452] p-4 text-center text-xs text-slate-500">
+                  <div className="rounded-xl border border-dashed border-[#1b4678] p-4 text-center text-xs text-slate-500">
                     <Tv className="mx-auto mb-1.5 opacity-60" size={20} />
                     Nenhuma sessão ainda.
                   </div>
@@ -605,8 +605,8 @@ export function LiveCommerceAdmin({
                         onClick={() => setSelectedSessionId(s.id)}
                         className={`w-full rounded-xl border p-3 text-left transition ${
                           isSelected
-                            ? "border-[#8f7dff] bg-[#1e1b38]"
-                            : "border-[#1f2840] bg-[#0b101d] hover:border-[#344166]"
+                            ? "border-[#00D1C1] bg-[#0c315c]"
+                            : "border-[#123761] bg-[#061529] hover:border-[#00B4FF]/60"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
