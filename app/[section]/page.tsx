@@ -10,6 +10,7 @@ import { ReportsManager } from "@/components/reports-manager";
 import { LocalMigrationPanel } from "@/components/local-migration-panel";
 import { CompanySettings } from "@/components/company-settings";
 import { InstitutionalOrganogram } from "@/components/institutional-organogram";
+import { LiveCommerceAdmin } from "@/components/live-commerce-admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getSelectedCompanyId } from "@/lib/supabase/session";
 
@@ -18,6 +19,7 @@ const sections: Record<string, { title: string; description: string }> = {
   entregas: { title: "Entregas", description: "Designe motoboys e acompanhe as rotas em tempo real." },
   produtos: { title: "Produtos", description: "Organize seu catálogo, categorias e disponibilidade." },
   estoque: { title: "Estoque", description: "Visualize saldos, movimentações e alertas." },
+  live: { title: "Live Commerce", description: "Destaque produtos reais ao vivo e sincronize com OBS e celular." },
   clientes: { title: "Clientes", description: "Centralize contatos, histórico e preferências." },
   "cupons-e-fidelidade": { title: "Cupons e fidelidade", description: "Crie benefícios para aproximar seus clientes." },
   pagamentos: { title: "Pagamentos", description: "Acompanhe formas e status de pagamento." },
@@ -61,6 +63,18 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   if (section === "relatorios") { const companyId = await getSelectedCompanyId(); return <ReportsManager companyId={companyId ?? undefined} />; }
   if (section === "importacao") return <LocalMigrationPanel />;
   if (section === "configuracoes") { const companyId = await getSelectedCompanyId(); return <CompanySettings companyId={companyId ?? undefined} />; }
+  if (section === "live") {
+    const companyId = await getSelectedCompanyId();
+    let companyName: string | undefined;
+    let companySlug: string | undefined;
+    if (companyId) {
+      const supabase = await createSupabaseServerClient();
+      const { data } = await supabase.from("companies").select("name,slug").eq("id", companyId).is("deleted_at", null).maybeSingle();
+      companyName = typeof data?.name === "string" && data.name.trim() ? data.name.trim() : undefined;
+      companySlug = typeof data?.slug === "string" && data.slug.trim() ? data.slug.trim() : undefined;
+    }
+    return <LiveCommerceAdmin companyId={companyId ?? undefined} companyName={companyName} companySlug={companySlug} />;
+  }
   if (section === "organograma") return <InstitutionalOrganogram />;
   const current = sections[section];
   if (!current) notFound();

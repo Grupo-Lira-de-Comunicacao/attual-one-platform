@@ -59,7 +59,31 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Não foi possível carregar as sessões." }, { status: 503 });
   }
 
-  return NextResponse.json({ sessions: sessions ?? [] });
+  const rows = sessions ?? [];
+  const sessionIds = rows.map((s) => String(s.id));
+  const counts: Record<string, { visits: number; clicks: number }> = {};
+
+  if (sessionIds.length > 0) {
+    const { data: events } = await auth.supabase
+      .from("live_session_events")
+      .select("session_id,event_type")
+      .eq("company_id", companyId)
+      .in("session_id", sessionIds);
+
+    for (const ev of events ?? []) {
+      const sid = String(ev.session_id);
+      if (!counts[sid]) counts[sid] = { visits: 0, clicks: 0 };
+      if (ev.event_type === "visit") counts[sid].visits += 1;
+      if (ev.event_type === "click") counts[sid].clicks += 1;
+    }
+  }
+
+  return NextResponse.json({
+    sessions: rows.map((s) => ({
+      ...s,
+      metrics: counts[String(s.id)] ?? { visits: 0, clicks: 0 },
+    })),
+  });
 }
 
 export async function POST(request: NextRequest) {

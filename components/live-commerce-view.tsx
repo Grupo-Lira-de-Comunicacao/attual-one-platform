@@ -44,7 +44,15 @@ function effectivePrice(price: number, promotionalPrice?: number): number {
   return typeof promotionalPrice === "number" && promotionalPrice > 0 ? promotionalPrice : price;
 }
 
-export function LiveCommerceView({ slug, mesa }: { slug: string; mesa?: string }) {
+export function LiveCommerceView({
+  slug,
+  mesa,
+  overlay = false,
+}: {
+  slug: string;
+  mesa?: string;
+  overlay?: boolean;
+}) {
   const isPadaria = slug === "padaria-conquista";
   const [data, setData] = useState<PublicLivePayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -79,7 +87,7 @@ export function LiveCommerceView({ slug, mesa }: { slug: string; mesa?: string }
           setData(body);
         }
 
-        if (incomingSessionId && visitSentForSessionRef.current !== incomingSessionId) {
+        if (!overlay && incomingSessionId && visitSentForSessionRef.current !== incomingSessionId) {
           visitSentForSessionRef.current = incomingSessionId;
           trackEvent(slug, incomingSessionId, "visit");
         }
@@ -92,7 +100,7 @@ export function LiveCommerceView({ slug, mesa }: { slug: string; mesa?: string }
         setLoading(false);
       }
     },
-    [slug],
+    [slug, overlay],
   );
 
   useEffect(() => {
@@ -133,6 +141,59 @@ export function LiveCommerceView({ slug, mesa }: { slug: string; mesa?: string }
         cta: "bg-sky-400 text-slate-950 hover:bg-sky-300",
         badge: "bg-sky-600 text-white",
       };
+
+  // Modo transparente para Browser Source no OBS Studio (?overlay=1)
+  if (overlay) {
+    const session = data?.session ?? null;
+    const product = data?.highlightedProduct ?? null;
+    if (!session || session.status !== "live" || !product) {
+      return <main className="min-h-screen bg-transparent" />;
+    }
+    const obsPrice = effectivePrice(product.price, product.promotionalPrice);
+    const obsHasPromo =
+      typeof product.promotionalPrice === "number" &&
+      product.promotionalPrice > 0 &&
+      product.promotionalPrice < product.price;
+    const targetUrl =
+      slug === "padaria-conquista"
+        ? "https://padariaconquista.grupolira.com/live"
+        : typeof window !== "undefined"
+          ? `${window.location.origin}/loja/${slug}/live`
+          : `https://loja.attualone.com.br/loja/${slug}/live`;
+    const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=${encodeURIComponent(targetUrl)}`;
+
+    return (
+      <main className="flex min-h-screen items-end justify-start bg-transparent p-6">
+        <div className={`flex max-w-md items-center gap-4 rounded-2xl border p-3.5 text-white shadow-2xl backdrop-blur-md ${accent.card}`}>
+          {product.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={product.imageUrl}
+              alt={product.name}
+              className="h-20 w-20 shrink-0 rounded-xl object-cover"
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <span className="inline-flex items-center gap-1 rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">
+              <Radio size={10} className="animate-pulse" /> No ar
+            </span>
+            <h2 className="mt-1 truncate text-base font-black leading-tight">{product.name}</h2>
+            <div className="mt-0.5 flex items-baseline gap-2">
+              <strong className={`text-xl font-black ${accent.gold}`}>{money.format(obsPrice)}</strong>
+              {obsHasPromo && (
+                <span className="text-xs text-white/50 line-through">{money.format(product.price)}</span>
+              )}
+            </div>
+            <p className="mt-0.5 text-[10px] font-semibold text-white/75">Aponte a câmera para pedir</p>
+          </div>
+          <div className="shrink-0 overflow-hidden rounded-xl bg-white p-1 shadow">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qrSrc} alt="QR Code da Live" className="h-20 w-20" />
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (loading) {
     return (

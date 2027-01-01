@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   BarChart3, Bike, Boxes, CircleDollarSign, Gift, Import,
-  LayoutDashboard, Menu, ReceiptText, Search, Settings,
+  LayoutDashboard, Menu, Radio, ReceiptText, Search, Settings,
   ShoppingBag, Users, X, Bell, Plus, Network,
 } from "lucide-react";
 import { SessionAction } from "@/components/session-action";
@@ -25,6 +25,7 @@ const NAVIGATION = [
   { label: "Entregas", href: "/entregas", icon: Bike },
   { label: "Produtos", href: "/produtos", icon: ShoppingBag },
   { label: "Estoque", href: "/estoque", icon: Boxes },
+  { label: "Live Commerce", href: "/live", icon: Radio },
   { label: "Clientes", href: "/clientes", icon: Users },
   { label: "Cupons e fidelidade", href: "/cupons-e-fidelidade", icon: Gift },
   { label: "Pagamentos", href: "/pagamentos", icon: CircleDollarSign },
