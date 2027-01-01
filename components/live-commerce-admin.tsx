@@ -44,12 +44,16 @@ interface CatalogProductRow {
   status: string;
 }
 
-const STATUS_LABEL: Record<LiveSessionRow["status"], { text: string; className: string }> = {
-  draft: { text: "Rascunho", className: "bg-slate-200 text-slate-800" },
-  live: { text: "Ao vivo", className: "bg-red-600 text-white" },
-  paused: { text: "Pausada", className: "bg-amber-400 text-amber-950" },
-  ended: { text: "Encerrada", className: "bg-slate-700 text-slate-100" },
+const STATUS_STYLE: Record<LiveSessionRow["status"], { text: string; className: string }> = {
+  draft: { text: "Rascunho", className: "border-slate-600/60 bg-slate-800 text-slate-300" },
+  live: { text: "Ao vivo", className: "border-red-500/50 bg-red-600/90 text-white" },
+  paused: { text: "Pausada", className: "border-amber-400/50 bg-amber-400/20 text-amber-300" },
+  ended: { text: "Encerrada", className: "border-slate-700 bg-slate-800/70 text-slate-400" },
 };
+
+function effectivePrice(p: CatalogProductRow): number {
+  return typeof p.promotionalPrice === "number" && p.promotionalPrice > 0 ? p.promotionalPrice : p.price;
+}
 
 export function LiveCommerceAdmin({
   companyId,
@@ -115,6 +119,23 @@ export function LiveCommerceAdmin({
   const activeSession = useMemo(
     () => sessions.find((s) => s.id === selectedSessionId) ?? null,
     [sessions, selectedSessionId],
+  );
+
+  const onAirProduct = useMemo(
+    () =>
+      activeSession?.highlighted_product_id
+        ? products.find((p) => p.id === activeSession.highlighted_product_id) ?? null
+        : null,
+    [activeSession, products],
+  );
+
+  const totalLiveCount = useMemo(
+    () => sessions.filter((s) => s.status === "live").length,
+    [sessions],
+  );
+  const totalClicksCount = useMemo(
+    () => sessions.reduce((acc, s) => acc + (s.metrics?.clicks ?? 0), 0),
+    [sessions],
   );
 
   const filteredProducts = useMemo(() => {
@@ -209,260 +230,236 @@ export function LiveCommerceAdmin({
   if (!companyId) {
     return (
       <div className="page">
-        <section className="page-heading">
-          <div>
-            <p className="eyebrow">LIVE COMMERCE</p>
-            <h1>Live Commerce</h1>
-            <p>Selecione uma empresa para gerenciar sessões ao vivo.</p>
-          </div>
-        </section>
+        <div className="rounded-3xl border border-[#232b42] bg-[#0b101d] p-8 text-slate-100 shadow-2xl">
+          <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#b4a7ff]">LIVE COMMERCE</p>
+          <h1 className="mt-1 text-2xl font-black">Mesa de operação da live</h1>
+          <p className="mt-2 text-sm text-slate-400">Selecione uma empresa para gerenciar sessões ao vivo.</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="page space-y-6">
-      <section className="page-heading">
-        <div>
-          <p className="eyebrow">{companyName || "LIVE COMMERCE"}</p>
-          <h1>Mesa de Live Commerce</h1>
-          <p>Destaque produtos reais do catálogo ao vivo — atualiza no celular e no OBS sem recarregar.</p>
-        </div>
-      </section>
-
-      {feedback && (
-        <div
-          className={`rounded-xl border px-4 py-3 text-sm font-semibold ${
-            feedback.kind === "ok"
-              ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-              : "border-red-300 bg-red-50 text-red-900"
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
-
-      {/* Links públicos e OBS */}
-      {publicUrl && (
-        <section className="grid gap-3 md:grid-cols-2">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Vitrine do cliente (celular)</p>
-            <div className="mt-2 flex items-center gap-2">
-              <code className="min-w-0 flex-1 truncate rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs text-slate-800">
-                {publicUrl}
-              </code>
-              <button
-                type="button"
-                onClick={() => void handleCopy("pub", publicUrl)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-              >
-                {copiedKey === "pub" ? <Check size={14} /> : <Copy size={14} />}
-                {copiedKey === "pub" ? "Copiado" : "Copiar"}
-              </button>
-              <a
-                href={publicUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex shrink-0 items-center rounded-lg border border-slate-200 p-1.5 text-slate-700 hover:bg-slate-50"
-                aria-label="Abrir vitrine ao vivo"
-              >
-                <ExternalLink size={14} />
-              </a>
-            </div>
+    <div className="page">
+      <div className="space-y-5 rounded-3xl border border-[#232b42] bg-[#0b101d] p-5 text-slate-100 shadow-2xl sm:p-6">
+        {/* Cabeçalho */}
+        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[#1d253a] pb-4">
+          <div>
+            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#b4a7ff]">
+              DIREÇÃO COMERCIAL · {companyName || "ATTUAL ONE"}
+            </p>
+            <h1 className="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">
+              Mesa de operação da live
+            </h1>
+            <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+              Atualize o produto exibido no celular dos clientes e no OBS Studio em tempo real.
+            </p>
           </div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-300">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            Sincronização conectada
+          </span>
+        </header>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Overlay transparente (OBS Browser Source)</p>
-            <div className="mt-2 flex items-center gap-2">
-              <code className="min-w-0 flex-1 truncate rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs text-slate-800">
-                {overlayUrl}
-              </code>
-              <button
-                type="button"
-                onClick={() => void handleCopy("obs", overlayUrl)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-              >
-                {copiedKey === "obs" ? <Check size={14} /> : <Copy size={14} />}
-                {copiedKey === "obs" ? "Copiado" : "Copiar"}
-              </button>
-            </div>
+        {feedback && (
+          <div
+            className={`rounded-xl border px-4 py-2.5 text-xs font-bold ${
+              feedback.kind === "ok"
+                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                : "border-red-500/40 bg-red-500/10 text-red-200"
+            }`}
+          >
+            {feedback.text}
+          </div>
+        )}
+
+        {/* 4 KPIs superiores (estilo Live Commerce Control Lab) */}
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4">
+            <p className="text-[11px] font-bold text-slate-400">Sessões cadastradas</p>
+            <strong className="mt-2 block text-3xl font-black text-white">{sessions.length}</strong>
+            <small className="text-[10px] text-slate-500">Nesta empresa</small>
+          </div>
+          <div className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4">
+            <p className="text-[11px] font-bold text-slate-400">Sessões ao vivo</p>
+            <strong className="mt-2 block text-3xl font-black text-white">{totalLiveCount}</strong>
+            <small className="text-[10px] text-slate-500">Estado comercial</small>
+          </div>
+          <div className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4">
+            <p className="text-[11px] font-bold text-slate-400">Cliques contabilizados</p>
+            <strong className="mt-2 block text-3xl font-black text-white">{totalClicksCount}</strong>
+            <small className="text-[10px] text-slate-500">Interesse na vitrine</small>
+          </div>
+          <div className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4">
+            <p className="text-[11px] font-bold text-slate-400">Produtos disponíveis</p>
+            <strong className="mt-2 block text-3xl font-black text-white">{products.length}</strong>
+            <small className="text-[10px] text-slate-500">Catálogo real sincronizado</small>
           </div>
         </section>
-      )}
 
-      {/* Criar sessão */}
-      <form onSubmit={handleCreate} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[1fr_1fr_auto] md:items-end">
-        <label className="grid gap-1 text-xs font-bold text-slate-600">
-          Título da live
-          <input
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Ex.: Live Sexta da Pizza"
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
-            required
-          />
-        </label>
-        <label className="grid gap-1 text-xs font-bold text-slate-600">
-          URL do player HTTPS (opcional)
-          <input
-            value={streamUrl}
-            onChange={(e) => setStreamUrl(e.target.value)}
-            placeholder="https://www.youtube.com/embed/..."
-            className="rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={busy || !title.trim()}
-          className="primary-button inline-flex items-center justify-center gap-2 disabled:opacity-50"
-        >
-          <Plus size={16} /> Nova sessão
-        </button>
-      </form>
-
-      {/* Sessões + controle */}
-      <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
-        <aside className="space-y-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">Sessões</h2>
-          {loading ? (
-            <p className="text-sm text-slate-500">Carregando...</p>
-          ) : sessions.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">
-              <Tv className="mx-auto mb-2 opacity-60" size={24} />
-              Nenhuma sessão criada ainda.
+        {/* Sessão selecionada + botões de estado */}
+        {activeSession && (
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#1f2840] bg-[#111728] px-4 py-3.5">
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Sessão selecionada</p>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                <strong className="truncate text-lg font-black text-white">{activeSession.title}</strong>
+                <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-black uppercase ${STATUS_STYLE[activeSession.status].className}`}>
+                  {STATUS_STYLE[activeSession.status].text}
+                </span>
+              </div>
             </div>
-          ) : (
-            sessions.map((s) => {
-              const st = STATUS_LABEL[s.status];
-              const isSelected = s.id === activeSession?.id;
-              return (
+            <div className="flex flex-wrap gap-2">
+              {(activeSession.status === "draft" || activeSession.status === "paused") && (
                 <button
-                  key={s.id}
                   type="button"
-                  onClick={() => setSelectedSessionId(s.id)}
-                  className={`w-full rounded-2xl border p-3.5 text-left transition ${
-                    isSelected
-                      ? "border-[#0f4c5c] bg-[#0f4c5c]/5 shadow-sm"
-                      : "border-slate-200 bg-white hover:border-slate-300"
-                  }`}
+                  disabled={busy}
+                  onClick={() => void updateSession({ status: "live" })}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-black text-white transition hover:bg-red-500 disabled:opacity-50"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <strong className="truncate text-sm font-bold text-slate-900">{s.title}</strong>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${st.className}`}>
-                      {st.text}
-                    </span>
-                  </div>
-                  <div className="mt-2 flex items-center gap-3 text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-1"><Eye size={12} /> {s.metrics?.visits ?? 0}</span>
-                    <span className="inline-flex items-center gap-1"><MousePointerClick size={12} /> {s.metrics?.clicks ?? 0}</span>
-                    <span>rev {s.revision}</span>
-                  </div>
+                  <Radio size={14} /> Iniciar live
                 </button>
-              );
-            })
-          )}
-        </aside>
+              )}
+              {activeSession.status === "live" && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void updateSession({ status: "paused" })}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-black text-amber-950 transition hover:bg-amber-300 disabled:opacity-50"
+                >
+                  <PauseCircle size={14} /> Pausar
+                </button>
+              )}
+              {activeSession.status !== "ended" && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void updateSession({ status: "ended" })}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#2d3857] bg-[#182038] px-3.5 py-2 text-xs font-bold text-slate-200 transition hover:bg-[#212c4a] disabled:opacity-50"
+                >
+                  <Square size={13} /> Encerrar
+                </button>
+              )}
+            </div>
+          </section>
+        )}
 
-        {/* Mesa de controle da sessão selecionada */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          {!activeSession ? (
-            <p className="text-sm text-slate-500">Crie ou selecione uma sessão ao lado para colocar produtos no ar.</p>
-          ) : (
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-black text-slate-900">{activeSession.title}</h2>
-                    <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${STATUS_LABEL[activeSession.status].className}`}>
-                      {STATUS_LABEL[activeSession.status].text}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Visitas: <strong>{activeSession.metrics?.visits ?? 0}</strong> · Cliques no produto:{" "}
-                    <strong>{activeSession.metrics?.clicks ?? 0}</strong> · Revisão <strong>{activeSession.revision}</strong>
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap gap-2">
-                  {(activeSession.status === "draft" || activeSession.status === "paused") && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void updateSession({ status: "live" })}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-black text-white hover:bg-red-700 disabled:opacity-50"
-                    >
-                      <Radio size={14} /> Iniciar live
-                    </button>
-                  )}
-                  {activeSession.status === "live" && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void updateSession({ status: "paused" })}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-black text-amber-950 hover:bg-amber-300 disabled:opacity-50"
-                    >
-                      <PauseCircle size={14} /> Pausar
-                    </button>
-                  )}
-                  {activeSession.status !== "ended" && (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void updateSession({ status: "ended" })}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-                    >
-                      <Square size={13} /> Encerrar
-                    </button>
-                  )}
-                </div>
+        {/* Área principal: Produto NO AR (esq) + Link da vitrine & Estatísticas (dir) */}
+        <div className="grid gap-4 lg:grid-cols-[1.45fr_1fr]">
+          {/* Coluna Esquerda: Hero NO AR + Próximo item */}
+          <div className="space-y-4">
+            <section className="rounded-2xl border border-[#283352] bg-[#111728] p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-black text-white">Produto NO AR</h2>
+                {activeSession && (
+                  <span className="rounded-full border border-[#2d3857] bg-[#182038] px-2.5 py-0.5 text-[11px] font-bold text-[#c4b8ff]">
+                    Sequência {activeSession.revision}
+                  </span>
+                )}
               </div>
 
-              {/* Catálogo real */}
-              <div className="space-y-3 border-t border-slate-100 pt-4">
+              <div className="relative overflow-hidden rounded-2xl border border-[#3a3366] bg-gradient-to-br from-[#1b1f3b] via-[#221d42] to-[#11162a] p-5">
+                {onAirProduct ? (
+                  <div className="flex flex-wrap items-center gap-4">
+                    {onAirProduct.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={onAirProduct.imageUrl}
+                        alt={onAirProduct.name}
+                        className="h-24 w-24 shrink-0 rounded-xl border border-white/15 object-cover shadow-lg"
+                      />
+                    ) : (
+                      <div className="grid h-24 w-24 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/5 text-[#b4a7ff]">
+                        <Sparkles size={28} />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#d6ccff]">
+                        Produto em destaque
+                      </span>
+                      <h3 className="mt-2 text-2xl font-black leading-tight text-white">{onAirProduct.name}</h3>
+                      <div className="mt-1.5 flex items-baseline gap-2.5">
+                        <strong className="text-2xl font-black text-[#c7bcff]">
+                          {money.format(effectivePrice(onAirProduct))}
+                        </strong>
+                        {typeof onAirProduct.promotionalPrice === "number" &&
+                          onAirProduct.promotionalPrice > 0 &&
+                          onAirProduct.promotionalPrice < onAirProduct.price && (
+                            <span className="text-sm text-slate-400 line-through">
+                              {money.format(onAirProduct.price)}
+                            </span>
+                          )}
+                      </div>
+                    </div>
+                    {activeSession && activeSession.status !== "ended" && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void updateSession({ highlightedProductId: null })}
+                        className="shrink-0 rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+                      >
+                        Tirar do ar
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="py-4 text-center">
+                    <p className="text-xs font-black uppercase tracking-[0.18em] text-[#b4a7ff]">Nenhum produto no ar</p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      Escolha um item na lista abaixo para exibir agora no celular e no OBS.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Lista: Escolha o próximo item */}
+              <div className="mt-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-black text-slate-800">Colocar produto no ar ({filteredProducts.length})</h3>
+                  <h3 className="text-xs font-black uppercase tracking-wider text-slate-300">
+                    Escolha o próximo item ({filteredProducts.length})
+                  </h3>
                   <div className="relative">
-                    <Search size={14} className="pointer-events-none absolute left-2.5 top-2.5 text-slate-400" />
+                    <Search size={13} className="pointer-events-none absolute left-2.5 top-2.5 text-slate-500" />
                     <input
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       placeholder="Buscar produto..."
-                      className="rounded-xl border border-slate-300 py-1.5 pl-8 pr-3 text-xs text-slate-900"
+                      className="rounded-xl border border-[#2a3452] bg-[#0b101d] py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder:text-slate-500 focus:border-[#b4a7ff] focus:outline-none"
                     />
                   </div>
                 </div>
 
-                {filteredProducts.length === 0 ? (
-                  <p className="text-xs text-slate-500">
-                    Nenhum produto público encontrado. Confirme se a loja está pública em Configurações.
-                  </p>
+                {!activeSession ? (
+                  <p className="text-xs text-slate-400">Crie uma sessão no painel ao lado para destacar produtos.</p>
+                ) : filteredProducts.length === 0 ? (
+                  <p className="text-xs text-slate-400">Nenhum produto público encontrado.</p>
                 ) : (
-                  <div className="grid max-h-[420px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                  <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
                     {filteredProducts.map((p) => {
                       const isOnAir = activeSession.highlighted_product_id === p.id;
-                      const displayPrice =
-                        typeof p.promotionalPrice === "number" && p.promotionalPrice > 0 ? p.promotionalPrice : p.price;
                       return (
                         <div
                           key={p.id}
-                          className={`flex items-center justify-between gap-3 rounded-xl border p-2.5 ${
-                            isOnAir ? "border-red-500 bg-red-50" : "border-slate-200 bg-white"
+                          className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 transition ${
+                            isOnAir
+                              ? "border-[#8f7dff] bg-[#211d40]"
+                              : "border-[#1f2840] bg-[#0d1323] hover:border-[#344166]"
                           }`}
                         >
-                          <div className="flex min-w-0 items-center gap-2.5">
+                          <div className="flex min-w-0 items-center gap-3">
                             {p.imageUrl ? (
                               // eslint-disable-next-line @next/next/no-img-element
-                              <img src={p.imageUrl} alt={p.name} className="h-11 w-11 shrink-0 rounded-lg object-cover" />
+                              <img src={p.imageUrl} alt={p.name} className="h-10 w-10 shrink-0 rounded-lg object-cover" />
                             ) : (
-                              <div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-400">
-                                <Sparkles size={16} />
+                              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#182038] text-[#b4a7ff]">
+                                <Sparkles size={14} />
                               </div>
                             )}
                             <div className="min-w-0">
-                              <strong className="block truncate text-xs font-bold text-slate-900">{p.name}</strong>
-                              <span className="flex items-center gap-1.5 text-xs text-slate-600">
-                                {money.format(displayPrice)}
-                                {p.videoUrl && <Play size={10} className="text-sky-600" />}
+                              <strong className="block truncate text-xs font-bold text-white">{p.name}</strong>
+                              <span className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                                {money.format(effectivePrice(p))}
+                                {p.videoUrl && <Play size={10} className="text-[#b4a7ff]" />}
                               </span>
                             </div>
                           </div>
@@ -471,10 +468,10 @@ export function LiveCommerceAdmin({
                             type="button"
                             disabled={busy || activeSession.status === "ended"}
                             onClick={() => void updateSession({ highlightedProductId: isOnAir ? null : p.id })}
-                            className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-black transition disabled:opacity-40 ${
+                            className={`shrink-0 rounded-lg px-3 py-1.5 text-[11px] font-black transition disabled:opacity-40 ${
                               isOnAir
-                                ? "bg-red-600 text-white hover:bg-red-700"
-                                : "bg-[#0f4c5c] text-white hover:bg-[#136074]"
+                                ? "bg-red-600 text-white hover:bg-red-500"
+                                : "bg-[#c7bcff] text-[#14102b] hover:bg-[#d8d0ff]"
                             }`}
                           >
                             {isOnAir ? "No ar" : "Destacar"}
@@ -485,9 +482,152 @@ export function LiveCommerceAdmin({
                   </div>
                 )}
               </div>
-            </div>
-          )}
-        </section>
+            </section>
+          </div>
+
+          {/* Coluna Direita: Link da vitrine + Estatísticas + Sessões */}
+          <div className="space-y-4">
+            {/* Link da vitrine */}
+            {publicUrl && (
+              <section className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4 space-y-3">
+                <h2 className="text-sm font-black text-white">Link da vitrine</h2>
+                <div className="rounded-xl border border-[#232d48] bg-[#0b101d] px-3 py-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Celular do cliente</p>
+                  <code className="mt-1 block truncate text-xs text-slate-200">{publicUrl}</code>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={publicUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#c7bcff] px-3.5 py-2 text-xs font-black text-[#14102b] hover:bg-[#d8d0ff]"
+                  >
+                    <ExternalLink size={13} /> Abrir vitrine
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopy("pub", publicUrl)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#2d3857] bg-[#182038] px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-[#212c4a]"
+                  >
+                    {copiedKey === "pub" ? <Check size={13} /> : <Copy size={13} />}
+                    {copiedKey === "pub" ? "Copiado" : "Copiar link"}
+                  </button>
+                </div>
+
+                <div className="border-t border-[#1d253a] pt-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Overlay OBS (Browser Source)</p>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <code className="min-w-0 flex-1 truncate rounded-lg bg-[#0b101d] px-2.5 py-1.5 text-[11px] text-slate-300">
+                      {overlayUrl}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy("obs", overlayUrl)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#2d3857] bg-[#182038] px-2.5 py-1.5 text-[11px] font-bold text-slate-200 hover:bg-[#212c4a]"
+                    >
+                      {copiedKey === "obs" ? <Check size={12} /> : <Copy size={12} />}
+                      {copiedKey === "obs" ? "Copiado" : "OBS"}
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* Estatísticas da sessão */}
+            <section className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4">
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">
+                Estatísticas da sessão
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-[#1f2840] bg-[#0b101d] p-3.5">
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+                    <Eye size={13} /> Visitas
+                  </span>
+                  <strong className="mt-1.5 block text-3xl font-black text-white">
+                    {activeSession?.metrics?.visits ?? 0}
+                  </strong>
+                  <small className="text-[10px] text-slate-500">Na sessão atual</small>
+                </div>
+                <div className="rounded-xl border border-[#1f2840] bg-[#0b101d] p-3.5">
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400">
+                    <MousePointerClick size={13} /> Cliques
+                  </span>
+                  <strong className="mt-1.5 block text-3xl font-black text-white">
+                    {activeSession?.metrics?.clicks ?? 0}
+                  </strong>
+                  <small className="text-[10px] text-slate-500">Interesse no produto</small>
+                </div>
+              </div>
+            </section>
+
+            {/* Nova sessão + lista de sessões */}
+            <section className="rounded-2xl border border-[#1f2840] bg-[#111728] p-4 space-y-3">
+              <h2 className="text-sm font-black text-white">Sessões</h2>
+              <form onSubmit={handleCreate} className="space-y-2">
+                <input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Nova live (ex.: Sexta da Pizza)"
+                  className="w-full rounded-xl border border-[#2a3452] bg-[#0b101d] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#b4a7ff] focus:outline-none"
+                  required
+                />
+                <input
+                  value={streamUrl}
+                  onChange={(e) => setStreamUrl(e.target.value)}
+                  placeholder="URL player HTTPS (opcional)"
+                  className="w-full rounded-xl border border-[#2a3452] bg-[#0b101d] px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-[#b4a7ff] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !title.trim()}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#c7bcff] px-3.5 py-2 text-xs font-black text-[#14102b] hover:bg-[#d8d0ff] disabled:opacity-45"
+                >
+                  <Plus size={14} /> Criar sessão
+                </button>
+              </form>
+
+              <div className="space-y-2 border-t border-[#1d253a] pt-3">
+                {loading ? (
+                  <p className="text-xs text-slate-400">Carregando...</p>
+                ) : sessions.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-[#2a3452] p-4 text-center text-xs text-slate-500">
+                    <Tv className="mx-auto mb-1.5 opacity-60" size={20} />
+                    Nenhuma sessão ainda.
+                  </div>
+                ) : (
+                  sessions.map((s) => {
+                    const st = STATUS_STYLE[s.status];
+                    const isSelected = s.id === activeSession?.id;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setSelectedSessionId(s.id)}
+                        className={`w-full rounded-xl border p-3 text-left transition ${
+                          isSelected
+                            ? "border-[#8f7dff] bg-[#1e1b38]"
+                            : "border-[#1f2840] bg-[#0b101d] hover:border-[#344166]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <strong className="truncate text-xs font-bold text-white">{s.title}</strong>
+                          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[9px] font-black uppercase ${st.className}`}>
+                            {st.text}
+                          </span>
+                        </div>
+                        <div className="mt-1 flex items-center gap-3 text-[10px] text-slate-400">
+                          <span>{s.metrics?.visits ?? 0} visitas</span>
+                          <span>{s.metrics?.clicks ?? 0} cliques</span>
+                          <span>rev {s.revision}</span>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </section>
+          </div>
+        </div>
       </div>
     </div>
   );
