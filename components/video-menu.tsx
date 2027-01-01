@@ -26,12 +26,24 @@ const PADARIA_INFO = {
   maps: "https://www.google.com/maps/search/?api=1&query=Padaria+Conquista+Cacapava+SP",
 };
 
+const MAX_CAROUSEL_ITEMS = 12;
+
 type ViewState =
   | { mode: "hub" }
-  | { mode: "carousel"; title: string; items: PublicStoreProduct[]; index: number };
+  | { mode: "carousel"; title: string; items: PublicStoreProduct[]; totalCount: number; index: number };
 
 function effectivePrice(p: PublicStoreProduct): number {
   return typeof p.promotionalPrice === "number" && p.promotionalPrice > 0 ? p.promotionalPrice : p.price;
+}
+
+function sortByMediaAndPromo(items: PublicStoreProduct[]): PublicStoreProduct[] {
+  return [...items].sort((a, b) => {
+    const videoDiff = Number(Boolean(b.videoUrl)) - Number(Boolean(a.videoUrl));
+    if (videoDiff !== 0) return videoDiff;
+    const aPromo = typeof a.promotionalPrice === "number" && a.promotionalPrice > 0 && a.promotionalPrice < a.price;
+    const bPromo = typeof b.promotionalPrice === "number" && b.promotionalPrice > 0 && b.promotionalPrice < b.price;
+    return Number(bPromo) - Number(aPromo);
+  });
 }
 
 export function VideoMenu({ slug, mesa }: { slug: string; mesa?: string }) {
@@ -79,20 +91,24 @@ export function VideoMenu({ slug, mesa }: { slug: string; mesa?: string }) {
     }
     const promo = availableProducts.filter((p) => !p.videoUrl && typeof p.promotionalPrice === "number" && p.promotionalPrice < p.price);
     const rest = availableProducts.filter((p) => !p.videoUrl && !(typeof p.promotionalPrice === "number" && p.promotionalPrice < p.price));
-    return [...uniqueVideo, ...promo, ...rest].slice(0, 12);
+    return [...uniqueVideo, ...promo, ...rest].slice(0, MAX_CAROUSEL_ITEMS);
   }, [availableProducts]);
 
-  const topCategories = useMemo(() => {
-    const cats: PublicStoreCategory[] = store?.categories ?? [];
+  // Exibe todas as categorias ativas com produtos, respeitando a ordem do catálogo
+  const orderedCategories = useMemo(() => {
+    const cats: PublicStoreCategory[] = [...(store?.categories ?? [])].sort(
+      (a, b) => (a.displayOrder ?? 999) - (b.displayOrder ?? 999),
+    );
     return cats
-      .map((cat) => ({
-        category: cat,
-        items: availableProducts
-          .filter((p) => p.categoryId === cat.id)
-          .sort((a, b) => Number(Boolean(b.videoUrl)) - Number(Boolean(a.videoUrl))),
-      }))
-      .filter((entry) => entry.items.length > 0)
-      .slice(0, 3);
+      .map((cat) => {
+        const allItems = sortByMediaAndPromo(availableProducts.filter((p) => p.categoryId === cat.id));
+        return {
+          category: cat,
+          allItems,
+          carouselItems: allItems.slice(0, MAX_CAROUSEL_ITEMS),
+        };
+      })
+      .filter((entry) => entry.allItems.length > 0);
   }, [store, availableProducts]);
 
   const storeHref = mesa
@@ -277,6 +293,14 @@ export function VideoMenu({ slug, mesa }: { slug: string; mesa?: string }) {
             >
               <ShoppingBag size={17} /> Pedir agora na loja
             </a>
+            {view.totalCount > view.items.length && (
+              <a
+                href={storeHref}
+                className="mt-2 block text-center text-[11px] font-bold text-white/75 underline decoration-white/30 underline-offset-2 hover:text-white"
+              >
+                Mostrando {view.items.length} destaques · Ver todas ({view.totalCount}) na loja
+              </a>
+            )}
           </div>
         </section>
       </main>
@@ -316,28 +340,57 @@ export function VideoMenu({ slug, mesa }: { slug: string; mesa?: string }) {
             O que você quer ver?
           </p>
           <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setView({ mode: "carousel", title: "Destaques", items: featuredItems, index: 0 })}
-              className={`group relative flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left shadow-lg transition hover:-translate-y-0.5 ${accent.card}`}
-            >
-              <span className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${accent.pill}`}>
-                <Sparkles size={11} /> Destaque
-              </span>
-              <div>
-                <strong className="block text-base font-black leading-tight">Estrelas da Casa</strong>
-                <small className="mt-1 block text-[11px] text-white/70">{featuredItems.length} itens · tocar</small>
-              </div>
-            </button>
+            {(() => {
+              const featuredCover = featuredItems.find((i) => i.imageUrl)?.imageUrl;
+              const featuredVideos = featuredItems.filter((i) => Boolean(i.videoUrl)).length;
+              return (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setView({
+                      mode: "carousel",
+                      title: "Destaques",
+                      items: featuredItems,
+                      totalCount: availableProducts.length,
+                      index: 0,
+                    })
+                  }
+                  className={`group relative flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left shadow-lg transition hover:-translate-y-0.5 ${accent.card}`}
+                >
+                  {featuredCover && (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={featuredCover} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40 transition group-hover:scale-105" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/35 to-black/25" />
+                    </>
+                  )}
+                  <span className={`relative z-10 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase ${accent.pill}`}>
+                    <Sparkles size={11} /> {featuredVideos > 0 ? `${featuredVideos} vídeos` : "Destaque"}
+                  </span>
+                  <div className="relative z-10">
+                    <strong className="block text-base font-black leading-tight">Estrelas da Casa</strong>
+                    <small className="mt-1 block text-[11px] text-white/75">{featuredItems.length} em destaque · tocar</small>
+                  </div>
+                </button>
+              );
+            })()}
 
-            {topCategories.map(({ category, items }) => {
-              const cover = items.find((i) => i.imageUrl)?.imageUrl;
-              const videoCount = items.filter((i) => Boolean(i.videoUrl)).length;
+            {orderedCategories.map(({ category, allItems, carouselItems }) => {
+              const cover = allItems.find((i) => i.imageUrl)?.imageUrl;
+              const videoCount = allItems.filter((i) => Boolean(i.videoUrl)).length;
               return (
                 <button
                   key={category.id}
                   type="button"
-                  onClick={() => setView({ mode: "carousel", title: category.name, items, index: 0 })}
+                  onClick={() =>
+                    setView({
+                      mode: "carousel",
+                      title: category.name,
+                      items: carouselItems,
+                      totalCount: allItems.length,
+                      index: 0,
+                    })
+                  }
                   className={`group relative flex aspect-[4/5] flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left shadow-lg transition hover:-translate-y-0.5 ${accent.card}`}
                 >
                   {cover && (
@@ -348,11 +401,13 @@ export function VideoMenu({ slug, mesa }: { slug: string; mesa?: string }) {
                     </>
                   )}
                   <span className="relative z-10 inline-flex w-fit items-center gap-1 rounded-full bg-black/45 px-2 py-0.5 text-[10px] font-bold text-white/90 backdrop-blur">
-                    <Play size={10} /> {videoCount > 0 ? `${videoCount} vídeo${videoCount > 1 ? "s" : ""}` : "Ver itens"}
+                    <Play size={10} /> {videoCount > 0 ? `${videoCount} vídeo${videoCount > 1 ? "s" : ""}` : "Fotos"}
                   </span>
                   <div className="relative z-10">
                     <strong className="block text-base font-black leading-tight">{category.name}</strong>
-                    <small className="mt-1 block text-[11px] text-white/75">{items.length} opções</small>
+                    <small className="mt-1 block text-[11px] text-white/75">
+                      {allItems.length} {allItems.length === 1 ? "opção" : "opções"}
+                    </small>
                   </div>
                 </button>
               );
